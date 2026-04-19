@@ -1,0 +1,858 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ĐDH · Finance / FP&A Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;0,9..144,700;0,9..144,900;1,9..144,400;1,9..144,600&family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+:root {
+  --bg: #F7F3EC;
+  --bg-card: #FFFFFF;
+  --ink: #1A1F2E;
+  --ink-soft: #3F4758;
+  --ink-mute: #7A8194;
+  --line: #E5DFD2;
+  --accent: #1F3A5C;           /* Deep navy - corporate finance */
+  --accent-soft: #A8B6C7;
+  --gold: #C8964A;             /* Gold for money/wealth */
+  --sage: #4A7C59;             /* Positive/profit */
+  --alert: #B84545;            /* Loss/negative */
+  --teal: #3A7A85;
+  --plum: #6E4A6A;
+  --olive: #7B8547;
+  --shadow: 0 1px 2px rgba(26,31,46,0.04), 0 4px 16px rgba(26,31,46,0.06);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { background: var(--bg); color: var(--ink); font-family: 'Manrope', sans-serif; -webkit-font-smoothing: antialiased; }
+body { min-height: 100vh; padding: 24px; }
+.shell { max-width: 1440px; margin: 0 auto; }
+
+/* Header */
+.masthead { display: flex; align-items: flex-end; justify-content: space-between; padding-bottom: 20px; margin-bottom: 24px; border-bottom: 1.5px solid var(--ink); gap: 24px; flex-wrap: wrap; }
+.brand { display: flex; flex-direction: column; gap: 4px; }
+.eyebrow { font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: 0.15em; text-transform: uppercase; color: var(--accent); font-weight: 600; }
+.masthead h1 { font-family: 'Fraunces', serif; font-weight: 900; font-size: clamp(32px, 4vw, 52px); line-height: 1; letter-spacing: -0.02em; font-style: italic; }
+.masthead h1 em { font-style: normal; color: var(--accent); }
+.subtitle { font-size: 13px; color: var(--ink-soft); margin-top: 6px; max-width: 620px; }
+.company-badge { display: inline-block; margin-top: 8px; padding: 3px 10px; background: var(--ink); color: var(--bg); font-family: 'JetBrains Mono', monospace; font-size: 10px; letter-spacing: 0.1em; }
+.controls { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.data-status { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; font-family: 'JetBrains Mono', monospace; font-size: 10px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--ink-mute); }
+.data-status .status-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--sage); margin-right: 6px; }
+.data-status.loading .status-dot { background: var(--gold); animation: pulse 1s infinite; }
+.data-status.error .status-dot { background: var(--alert); }
+@keyframes pulse { 0%,100%{opacity:1}50%{opacity:0.4} }
+.btn { font-family: 'Manrope', sans-serif; font-weight: 600; font-size: 13px; padding: 10px 16px; border: 1.5px solid var(--ink); background: var(--ink); color: var(--bg); cursor: pointer; transition: all 0.2s; letter-spacing: 0.01em; display: inline-flex; align-items: center; gap: 8px; }
+.btn:hover { background: var(--accent); border-color: var(--accent); }
+.btn.ghost { background: transparent; color: var(--ink); }
+.btn.ghost:hover { background: var(--ink); color: var(--bg); }
+.btn svg { width: 14px; height: 14px; }
+.btn.spinning svg { animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Filters */
+.filters { background: var(--bg-card); padding: 14px 18px; margin-bottom: 20px; display: flex; gap: 18px; align-items: center; flex-wrap: wrap; border: 1px solid var(--line); box-shadow: var(--shadow); }
+.filter-group { display: flex; flex-direction: column; gap: 4px; }
+.filter-group label { font-family: 'JetBrains Mono', monospace; font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-mute); }
+.filter-group select { font-family: 'Manrope', sans-serif; font-size: 13px; font-weight: 500; padding: 6px 28px 6px 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; min-width: 140px; appearance: none; -webkit-appearance: none; background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10'><path d='M2 4l3 3 3-3' stroke='%231A1F2E' stroke-width='1.5' fill='none'/></svg>"); background-repeat: no-repeat; background-position: right 10px center; }
+.filter-group select:focus { outline: none; border-color: var(--accent); }
+.reset-filters { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--accent); text-decoration: underline; cursor: pointer; background: none; border: none; letter-spacing: 0.1em; text-transform: uppercase; font-weight: 600; padding: 4px; }
+.filter-spacer { flex: 1; }
+.record-count { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--ink-soft); }
+.record-count span { color: var(--accent); font-weight: 700; }
+
+/* KPI */
+.kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 20px; }
+.kpi-card { background: var(--bg-card); padding: 20px; border: 1px solid var(--line); position: relative; overflow: hidden; box-shadow: var(--shadow); transition: transform 0.2s; }
+.kpi-card:hover { transform: translateY(-2px); }
+.kpi-card::before { content: ''; position: absolute; top: 0; left: 0; width: 3px; height: 100%; background: var(--accent); }
+.kpi-card:nth-child(2)::before { background: var(--sage); }
+.kpi-card:nth-child(3)::before { background: var(--gold); }
+.kpi-card:nth-child(4)::before { background: var(--teal); }
+.kpi-label { font-family: 'JetBrains Mono', monospace; font-size: 10px; text-transform: uppercase; letter-spacing: 0.12em; color: var(--ink-mute); margin-bottom: 8px; }
+.kpi-value { font-family: 'Fraunces', serif; font-weight: 700; font-size: 42px; line-height: 1; letter-spacing: -0.02em; color: var(--ink); }
+.kpi-unit { font-size: 15px; color: var(--ink-mute); font-weight: 500; font-family: 'Manrope', sans-serif; }
+.kpi-sub { font-size: 12px; color: var(--ink-soft); margin-top: 8px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.kpi-delta { font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 600; padding: 2px 6px; }
+.kpi-delta.up { background: #DEEBE1; color: var(--sage); }
+.kpi-delta.down { background: #F4DCDC; color: var(--alert); }
+.kpi-delta.neutral { background: #F0EDE5; color: var(--ink-soft); }
+
+/* Charts */
+.chart-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; margin-bottom: 20px; }
+.chart-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px; }
+.chart-card { background: var(--bg-card); padding: 20px; border: 1px solid var(--line); box-shadow: var(--shadow); display: flex; flex-direction: column; }
+.chart-card.tall { min-height: 420px; }
+.chart-head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.chart-head h3 { font-family: 'Fraunces', serif; font-weight: 700; font-size: 20px; font-style: italic; letter-spacing: -0.01em; }
+.chart-head .note { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--ink-mute); letter-spacing: 0.08em; text-transform: uppercase; }
+.chart-body { flex: 1; position: relative; min-height: 300px; }
+
+/* P&L Statement Card */
+.pl-card { background: var(--bg-card); padding: 24px; border: 1px solid var(--line); box-shadow: var(--shadow); margin-bottom: 20px; }
+.pl-statement { width: 100%; border-collapse: collapse; font-size: 13px; }
+.pl-statement th { font-family: 'JetBrains Mono', monospace; font-size: 10px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--ink-mute); text-align: right; padding: 8px 12px; border-bottom: 1.5px solid var(--ink); font-weight: 600; }
+.pl-statement th.label-col { text-align: left; }
+.pl-statement td { padding: 8px 12px; border-bottom: 1px solid var(--line); }
+.pl-statement .label { font-weight: 500; color: var(--ink); }
+.pl-statement .label.indent { padding-left: 28px; color: var(--ink-soft); font-weight: 400; font-size: 12px; }
+.pl-statement .amount { text-align: right; font-family: 'JetBrains Mono', monospace; font-weight: 600; color: var(--ink); }
+.pl-statement .amount.negative { color: var(--alert); }
+.pl-statement .amount.positive { color: var(--sage); }
+.pl-statement .amount.neutral { color: var(--ink-mute); }
+.pl-statement tr.subtotal td { font-weight: 700; background: #FAF6EF; border-bottom: 1.5px solid var(--ink); }
+.pl-statement tr.subtotal .label { font-family: 'Fraunces', serif; font-style: italic; font-size: 14px; }
+.pl-statement tr.grand-total td { font-weight: 800; background: var(--ink); color: var(--bg); border-bottom: 2px solid var(--ink); }
+.pl-statement tr.grand-total .label { font-family: 'Fraunces', serif; font-style: italic; font-size: 15px; color: var(--bg); }
+.pl-statement tr.grand-total .amount { color: var(--gold); }
+.pl-statement .margin-pct { font-size: 10px; color: var(--ink-mute); font-weight: 500; margin-left: 8px; }
+.pl-statement .variance { font-size: 11px; font-family: 'JetBrains Mono', monospace; padding: 1px 5px; font-weight: 600; }
+.variance.up { background: #DEEBE1; color: var(--sage); }
+.variance.down { background: #F4DCDC; color: var(--alert); }
+.variance.flat { background: #F0EDE5; color: var(--ink-soft); }
+
+/* BU cards */
+.bu-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin-top: 16px; }
+.bu-card { padding: 14px; border: 1px solid var(--line); background: #FAF6EF; }
+.bu-card .bu-name { font-family: 'Fraunces', serif; font-style: italic; font-size: 16px; font-weight: 700; margin-bottom: 4px; }
+.bu-card .bu-mgr { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--ink-mute); text-transform: uppercase; margin-bottom: 10px; }
+.bu-card .bu-metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; }
+.bu-card .metric-label { font-size: 10px; font-family: 'JetBrains Mono', monospace; color: var(--ink-mute); text-transform: uppercase; letter-spacing: 0.05em; }
+.bu-card .metric-value { font-family: 'Fraunces', serif; font-weight: 700; font-size: 18px; }
+.bu-card .metric-value.negative { color: var(--alert); }
+
+/* Footer */
+.footer { text-align: center; margin-top: 32px; padding-top: 20px; border-top: 1px solid var(--line); font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--ink-mute); letter-spacing: 0.1em; text-transform: uppercase; }
+.footer em { color: var(--accent); font-style: italic; font-family: 'Fraunces', serif; text-transform: none; letter-spacing: 0; font-size: 12px; }
+
+/* Modal */
+.modal-overlay { position: fixed; inset: 0; background: rgba(26,31,46,0.5); display: none; align-items: center; justify-content: center; z-index: 1000; padding: 20px; }
+.modal-overlay.open { display: flex; }
+.modal { background: var(--bg-card); padding: 28px; max-width: 560px; width: 100%; border: 1.5px solid var(--ink); box-shadow: 0 20px 60px rgba(0,0,0,0.3); }
+.modal h2 { font-family: 'Fraunces', serif; font-size: 24px; font-style: italic; margin-bottom: 12px; }
+.modal p { font-size: 13px; color: var(--ink-soft); line-height: 1.6; margin-bottom: 16px; }
+.modal label { display: block; font-family: 'JetBrains Mono', monospace; font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-mute); margin-bottom: 6px; }
+.modal input { width: 100%; font-family: 'JetBrains Mono', monospace; font-size: 12px; padding: 10px 12px; border: 1px solid var(--line); margin-bottom: 16px; }
+.modal input:focus { outline: none; border-color: var(--accent); }
+.modal-actions { display: flex; justify-content: flex-end; gap: 10px; }
+.modal-hint { background: #FDFAF5; padding: 12px; border-left: 3px solid var(--gold); font-size: 12px; color: var(--ink-soft); margin-bottom: 16px; }
+.modal-hint code { font-family: 'JetBrains Mono', monospace; background: var(--bg); padding: 1px 4px; color: var(--accent); }
+
+@media (max-width: 960px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } .chart-grid, .chart-row-2 { grid-template-columns: 1fr; } }
+@media (max-width: 640px) { body { padding: 16px; } .kpi-grid { grid-template-columns: 1fr; } .masthead { flex-direction: column; align-items: flex-start; } }
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <!-- Masthead -->
+  <header class="masthead">
+    <div class="brand">
+      <span class="eyebrow">Corporate Finance · FP&amp;A · 2024-01 → 2025-03</span>
+      <h1>Financial <em>Performance</em></h1>
+      <p class="subtitle">P&amp;L · Cash Flow · Balance Sheet · Budget vs Actual — theo 4 business units (Retail · F&amp;B · BĐS · Digital).</p>
+      <span class="company-badge">ĐÔNG DƯƠNG HOLDINGS · 4 BUS · 27 ACCOUNTS</span>
+    </div>
+    <div class="controls">
+      <div class="data-status" id="statusBox">
+        <span id="statusLabel"><span class="status-dot"></span>DỮ LIỆU NHÚNG</span>
+        <span id="statusDetail">—</span>
+      </div>
+      <button class="btn ghost" id="configBtn" title="Cấu hình Google Sheets">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33 1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82 1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        Cấu hình
+      </button>
+      <button class="btn" id="refreshBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M1 4v6h6M23 20v-6h-6"/><path d="M20.49 9A9 9 0 0 0 5.64 5.64L1 10m22 4l-4.64 4.36A9 9 0 0 1 3.51 15"/></svg>
+        <span id="refreshLabel">Refresh Data</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Filters -->
+  <section class="filters">
+    <div class="filter-group"><label>Business Unit</label><select id="f-bu"><option value="">Toàn công ty</option></select></div>
+    <div class="filter-group"><label>Khoảng thời gian</label><select id="f-period">
+      <option value="all">Toàn bộ 15 tháng</option>
+      <option value="2025">YTD 2025 (Q1)</option>
+      <option value="2024">Năm 2024</option>
+      <option value="2024Q4">Q4 2024</option>
+      <option value="latest">Tháng gần nhất</option>
+    </select></div>
+    <button class="reset-filters" id="resetBtn">↻ Reset</button>
+    <div class="filter-spacer"></div>
+    <div class="record-count">Đang xem: <span id="periodLabel">Toàn bộ 15 tháng</span> · BU: <span id="buLabel">Toàn công ty</span></div>
+  </section>
+
+  <!-- KPI -->
+  <section class="kpi-grid">
+    <div class="kpi-card">
+      <div class="kpi-label">Doanh thu</div>
+      <div class="kpi-value" id="kpi-revenue">—<span class="kpi-unit"> tỷ VND</span></div>
+      <div class="kpi-sub"><span class="kpi-delta" id="kpi-revenue-delta">—</span><span id="kpi-revenue-sub">vs budget</span></div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Lợi nhuận ròng</div>
+      <div class="kpi-value" id="kpi-netincome">—<span class="kpi-unit"> tỷ VND</span></div>
+      <div class="kpi-sub" id="kpi-netincome-sub">—</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">EBITDA margin</div>
+      <div class="kpi-value" id="kpi-ebitda">—<span class="kpi-unit"> %</span></div>
+      <div class="kpi-sub" id="kpi-ebitda-sub">—</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Tiền mặt cuối kỳ</div>
+      <div class="kpi-value" id="kpi-cash">—<span class="kpi-unit"> tỷ VND</span></div>
+      <div class="kpi-sub" id="kpi-cash-sub">—</div>
+    </div>
+  </section>
+
+  <!-- Row 1: P&L trend + Revenue by BU -->
+  <section class="chart-grid">
+    <div class="chart-card tall">
+      <div class="chart-head"><h3>Xu hướng P&amp;L theo tháng</h3><span class="note">Revenue · Gross Profit · Net Income (tỷ VND)</span></div>
+      <div class="chart-body"><canvas id="plTrendChart"></canvas></div>
+    </div>
+    <div class="chart-card tall">
+      <div class="chart-head"><h3>Doanh thu theo BU</h3><span class="note">4 operating units</span></div>
+      <div class="chart-body"><canvas id="buRevChart"></canvas></div>
+    </div>
+  </section>
+
+  <!-- Row 2: OpEx Breakdown + Budget vs Actual -->
+  <section class="chart-row-2">
+    <div class="chart-card tall">
+      <div class="chart-head"><h3>Phân tích chi phí hoạt động</h3><span class="note">OpEx breakdown · Tỷ VND</span></div>
+      <div class="chart-body"><canvas id="opexChart"></canvas></div>
+    </div>
+    <div class="chart-card tall">
+      <div class="chart-head"><h3>Budget vs Actual theo BU</h3><span class="note">Doanh thu thực tế vs ngân sách</span></div>
+      <div class="chart-body"><canvas id="budgetChart"></canvas></div>
+    </div>
+  </section>
+
+  <!-- Row 3: Cash Flow + Balance Sheet -->
+  <section class="chart-row-2">
+    <div class="chart-card tall">
+      <div class="chart-head"><h3>Dòng tiền theo tháng</h3><span class="note">Operating · Investing · Financing</span></div>
+      <div class="chart-body"><canvas id="cfChart"></canvas></div>
+    </div>
+    <div class="chart-card tall">
+      <div class="chart-head"><h3>Cơ cấu bảng cân đối</h3><span class="note">Asset vs Debt vs Equity · 2025-03</span></div>
+      <div class="chart-body"><canvas id="bsChart"></canvas></div>
+    </div>
+  </section>
+
+  <!-- P&L Statement -->
+  <section class="pl-card">
+    <div class="chart-head"><h3>Báo cáo kết quả kinh doanh</h3><span class="note" id="plNote">Lũy kế 15 tháng</span></div>
+    <table class="pl-statement">
+      <thead>
+        <tr>
+          <th class="label-col">Khoản mục</th>
+          <th>Thực hiện (tỷ VND)</th>
+          <th>Budget (tỷ VND)</th>
+          <th>Variance</th>
+          <th>% Revenue</th>
+        </tr>
+      </thead>
+      <tbody id="plBody"></tbody>
+    </table>
+
+    <!-- BU Summary cards -->
+    <div class="bu-grid" id="buGrid"></div>
+  </section>
+
+  <footer class="footer">
+    <p>Data: <em>Đông Dương Holdings</em> Finance System · Refresh lần cuối: <span id="lastRefresh">—</span></p>
+  </footer>
+</div>
+
+<!-- Config Modal -->
+<div class="modal-overlay" id="configModal">
+  <div class="modal">
+    <h2>Cấu hình đồng bộ dữ liệu</h2>
+    <p>Dán URL Google Apps Script Web App. Dashboard sẽ pull dữ liệu mới khi nhấn <strong>Refresh Data</strong>.</p>
+    <div class="modal-hint">💡 Chưa có URL? Mở <code>google_apps_script_finance.gs</code> và làm theo <code>README_FINANCE.md</code>.</div>
+    <label>Apps Script Web App URL</label>
+    <input type="text" id="apiUrlInput" placeholder="https://script.google.com/macros/s/AKfyc.../exec">
+    <div class="modal-actions">
+      <button class="btn ghost" id="clearUrlBtn">Xóa &amp; dùng dữ liệu nhúng</button>
+      <button class="btn" id="saveUrlBtn">Lưu</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ==================== EMBEDDED DATA ====================
+const EMBEDDED_DATA = {"dim_accounts":[{"account_id":"ACC001","account_name":"Doanh thu bán hàng","account_type":"Revenue","category":"Doanh thu chính","subcategory":"Sale of goods","is_pl":true,"is_cash":false},{"account_id":"ACC002","account_name":"Doanh thu dịch vụ","account_type":"Revenue","category":"Doanh thu chính","subcategory":"Service revenue","is_pl":true,"is_cash":false},{"account_id":"ACC003","account_name":"Doanh thu cho thuê","account_type":"Revenue","category":"Doanh thu chính","subcategory":"Rental income","is_pl":true,"is_cash":false},{"account_id":"ACC004","account_name":"Doanh thu tài chính","account_type":"Revenue","category":"Doanh thu khác","subcategory":"Interest income","is_pl":true,"is_cash":false},{"account_id":"ACC005","account_name":"Thu nhập khác","account_type":"Revenue","category":"Doanh thu khác","subcategory":"Other income","is_pl":true,"is_cash":false},{"account_id":"ACC010","account_name":"Giá vốn hàng bán","account_type":"COGS","category":"Giá vốn","subcategory":"Cost of goods sold","is_pl":true,"is_cash":false},{"account_id":"ACC011","account_name":"Chi phí nguyên vật liệu","account_type":"COGS","category":"Giá vốn","subcategory":"Raw materials","is_pl":true,"is_cash":false},{"account_id":"ACC012","account_name":"Chi phí vận hành BĐS","account_type":"COGS","category":"Giá vốn","subcategory":"Property operating","is_pl":true,"is_cash":false},{"account_id":"ACC013","account_name":"Chi phí dịch vụ trực tiếp","account_type":"COGS","category":"Giá vốn","subcategory":"Direct service cost","is_pl":true,"is_cash":false},{"account_id":"ACC020","account_name":"Lương & phúc lợi","account_type":"OpEx","category":"Chi phí nhân sự","subcategory":"Salaries & benefits","is_pl":true,"is_cash":true},{"account_id":"ACC021","account_name":"Bảo hiểm & thuế TNCN","account_type":"OpEx","category":"Chi phí nhân sự","subcategory":"Payroll taxes","is_pl":true,"is_cash":true},{"account_id":"ACC022","account_name":"Đào tạo nhân viên","account_type":"OpEx","category":"Chi phí nhân sự","subcategory":"Training","is_pl":true,"is_cash":true},{"account_id":"ACC023","account_name":"Thuê mặt bằng","account_type":"OpEx","category":"Chi phí mặt bằng","subcategory":"Rent","is_pl":true,"is_cash":true},{"account_id":"ACC024","account_name":"Điện nước, tiện ích","account_type":"OpEx","category":"Chi phí mặt bằng","subcategory":"Utilities","is_pl":true,"is_cash":true},{"account_id":"ACC025","account_name":"Marketing & quảng cáo","account_type":"OpEx","category":"Marketing","subcategory":"Advertising","is_pl":true,"is_cash":true},{"account_id":"ACC026","account_name":"Chi phí truyền thông","account_type":"OpEx","category":"Marketing","subcategory":"PR & Comms","is_pl":true,"is_cash":true},{"account_id":"ACC027","account_name":"Công nghệ & IT","account_type":"OpEx","category":"Công nghệ","subcategory":"IT & Software","is_pl":true,"is_cash":true},{"account_id":"ACC028","account_name":"Vận chuyển & logistics","account_type":"OpEx","category":"Logistics","subcategory":"Shipping & delivery","is_pl":true,"is_cash":true},{"account_id":"ACC029","account_name":"Dịch vụ chuyên nghiệp","account_type":"OpEx","category":"Quản lý","subcategory":"Professional fees","is_pl":true,"is_cash":true},{"account_id":"ACC030","account_name":"Chi phí đi lại & tiếp khách","account_type":"OpEx","category":"Quản lý","subcategory":"Travel & entertainment","is_pl":true,"is_cash":true},{"account_id":"ACC031","account_name":"Văn phòng phẩm & vật tư","account_type":"OpEx","category":"Quản lý","subcategory":"Office supplies","is_pl":true,"is_cash":true},{"account_id":"ACC032","account_name":"Bảo hiểm doanh nghiệp","account_type":"OpEx","category":"Quản lý","subcategory":"Business insurance","is_pl":true,"is_cash":true},{"account_id":"ACC033","account_name":"Khấu hao TSCĐ","account_type":"OpEx","category":"Khấu hao","subcategory":"Depreciation","is_pl":true,"is_cash":false},{"account_id":"ACC034","account_name":"Chi phí khác","account_type":"OpEx","category":"Khác","subcategory":"Other expenses","is_pl":true,"is_cash":true},{"account_id":"ACC040","account_name":"Chi phí lãi vay","account_type":"Finance","category":"Chi phí tài chính","subcategory":"Interest expense","is_pl":true,"is_cash":true},{"account_id":"ACC041","account_name":"Thu nhập lãi tiền gửi","account_type":"Finance","category":"Thu nhập tài chính","subcategory":"Interest income","is_pl":true,"is_cash":true},{"account_id":"ACC042","account_name":"Thuế TNDN","account_type":"Tax","category":"Thuế","subcategory":"Corporate income tax","is_pl":true,"is_cash":true}],"dim_business_units":[{"bu_id":"BU01","bu_name":"Retail","bu_name_vi":"Bán lẻ","manager":"Nguyễn Minh Anh"},{"bu_id":"BU02","bu_name":"F&B","bu_name_vi":"Ẩm thực","manager":"Trần Văn Hùng"},{"bu_id":"BU03","bu_name":"Real Estate","bu_name_vi":"Bất động sản","manager":"Lê Thị Mai"},{"bu_id":"BU04","bu_name":"Digital Services","bu_name_vi":"Dịch vụ số","manager":"Phạm Đức Tuấn"},{"bu_id":"CORP","bu_name":"Corporate","bu_name_vi":"Văn phòng tập đoàn","manager":"Hoàng Thu Trang"}],"fact_monthly_pl":[{"month":"2024-01","bu_id":"BU01","account_id":"ACC001","amount_vnd":102880877871,"budget_vnd":106604999999},{"month":"2024-01","bu_id":"BU01","account_id":"ACC010","amount_vnd":71555911039,"budget_vnd":72491399999},{"month":"2024-01","bu_id":"BU01","account_id":"ACC020","amount_vnd":4823081328,"budget_vnd":5211278819},{"month":"2024-01","bu_id":"BU01","account_id":"ACC023","amount_vnd":1922908620,"budget_vnd":1895010479},{"month":"2024-01","bu_id":"BU01","account_id":"ACC025","amount_vnd":1338491239,"budget_vnd":1421257859},{"month":"2024-01","bu_id":"BU01","account_id":"ACC024","amount_vnd":936729679,"budget_vnd":947505239},{"month":"2024-01","bu_id":"BU02","account_id":"ACC001","amount_vnd":49320038776,"budget_vnd":53302499999},{"month":"2024-01","bu_id":"BU02","account_id":"ACC011","amount_vnd":18264015886,"budget_vnd":20254949999},{"month":"2024-01","bu_id":"BU02","account_id":"ACC020","amount_vnd":4557228266,"budget_vnd":4737526199},{"month":"2024-01","bu_id":"BU02","account_id":"ACC023","amount_vnd":1577812308,"budget_vnd":1722736799},{"month":"2024-01","bu_id":"BU02","account_id":"ACC025","amount_vnd":1167748036,"budget_vnd":1292052599},{"month":"2024-01","bu_id":"BU02","account_id":"ACC024","amount_vnd":817877329,"budget_vnd":861368399},{"month":"2024-01","bu_id":"BU03","account_id":"ACC003","amount_vnd":43979159664,"budget_vnd":41457500000},{"month":"2024-01","bu_id":"BU03","account_id":"ACC012","amount_vnd":12079615840,"budget_vnd":11608100000},{"month":"2024-01","bu_id":"BU03","account_id":"ACC020","amount_vnd":1798436380,"budget_vnd":1658134170},{"month":"2024-01","bu_id":"BU03","account_id":"ACC023","amount_vnd":635260668,"budget_vnd":602957880},{"month":"2024-01","bu_id":"BU03","account_id":"ACC025","amount_vnd":492557362,"budget_vnd":452218410},{"month":"2024-01","bu_id":"BU03","account_id":"ACC024","amount_vnd":341964877,"budget_vnd":301478940},{"month":"2024-01","bu_id":"BU04","account_id":"ACC002","amount_vnd":30309099002,"budget_vnd":33165999999},{"month":"2024-01","bu_id":"BU04","account_id":"ACC013","amount_vnd":7768669663,"budget_vnd":8291499999},{"month":"2024-01","bu_id":"BU04","account_id":"ACC020","amount_vnd":2985493720,"budget_vnd":3316268339},{"month":"2024-01","bu_id":"BU04","account_id":"ACC023","amount_vnd":1127620959,"budget_vnd":1205915759},{"month":"2024-01","bu_id":"BU04","account_id":"ACC025","amount_vnd":867041395,"budget_vnd":904436819},{"month":"2024-01","bu_id":"BU04","account_id":"ACC024","amount_vnd":514870049,"budget_vnd":602957879},{"month":"2024-01","bu_id":"CORP","account_id":"ACC020","amount_vnd":16869396778,"budget_vnd":17213177323},{"month":"2024-01","bu_id":"CORP","account_id":"ACC021","amount_vnd":2660410275,"budget_vnd":2581976598},{"month":"2024-01","bu_id":"CORP","account_id":"ACC022","amount_vnd":809958275,"budget_vnd":860658866},{"month":"2024-01","bu_id":"CORP","account_id":"ACC023","amount_vnd":3274580880,"budget_vnd":3227470748},{"month":"2024-01","bu_id":"CORP","account_id":"ACC024","amount_vnd":887816692,"budget_vnd":860658866},{"month":"2024-01","bu_id":"CORP","account_id":"ACC025","amount_vnd":4121215354,"budget_vnd":4303294330},{"month":"2024-01","bu_id":"CORP","account_id":"ACC026","amount_vnd":1198626988,"budget_vnd":1075823582},{"month":"2024-01","bu_id":"CORP","account_id":"ACC027","amount_vnd":4333948340,"budget_vnd":3872964897},{"month":"2024-01","bu_id":"CORP","account_id":"ACC028","amount_vnd":2205264963,"budget_vnd":2151647165},{"month":"2024-01","bu_id":"CORP","account_id":"ACC029","amount_vnd":1744639117,"budget_vnd":1721317732},{"month":"2024-01","bu_id":"CORP","account_id":"ACC030","amount_vnd":1261466002,"budget_vnd":1290988299},{"month":"2024-01","bu_id":"CORP","account_id":"ACC031","amount_vnd":445021173,"budget_vnd":430329433},{"month":"2024-01","bu_id":"CORP","account_id":"ACC032","amount_vnd":866048396,"budget_vnd":860658866},{"month":"2024-01","bu_id":"CORP","account_id":"ACC033","amount_vnd":5273651515,"budget_vnd":5379117913},{"month":"2024-01","bu_id":"CORP","account_id":"ACC034","amount_vnd":1232409288,"budget_vnd":1075823582},{"month":"2024-01","bu_id":"CORP","account_id":"ACC040","amount_vnd":3213271946,"budget_vnd":3170848454},{"month":"2024-01","bu_id":"CORP","account_id":"ACC041","amount_vnd":554577874,"budget_vnd":679467525},{"month":"2024-01","bu_id":"CORP","account_id":"ACC005","amount_vnd":756593261,"budget_vnd":679467525},{"month":"2024-01","bu_id":"CORP","account_id":"ACC042","amount_vnd":8365857164,"budget_vnd":8533174307},{"month":"2024-02","bu_id":"BU01","account_id":"ACC001","amount_vnd":102907211839,"budget_vnd":117265500000},{"month":"2024-02","bu_id":"BU01","account_id":"ACC010","amount_vnd":72533946486,"budget_vnd":79740540000},{"month":"2024-02","bu_id":"BU01","account_id":"ACC020","amount_vnd":5254814362,"budget_vnd":5732406702},{"month":"2024-02","bu_id":"BU01","account_id":"ACC023","amount_vnd":1758780406,"budget_vnd":2084511528},{"month":"2024-02","bu_id":"BU01","account_id":"ACC025","amount_vnd":1458426812,"budget_vnd":1563383646},{"month":"2024-02","bu_id":"BU01","account_id":"ACC024","amount_vnd":949686299,"budget_vnd":1042255764},{"month":"2024-02","bu_id":"BU02","account_id":"ACC001","amount_vnd":55804697895,"budget_vnd":58401000000},{"month":"2024-02","bu_id":"BU02","account_id":"ACC011","amount_vnd":20383074325,"budget_vnd":22192380000},{"month":"2024-02","bu_id":"BU02","account_id":"ACC020","amount_vnd":5186872916,"budget_vnd":5190680880},{"month":"2024-02","bu_id":"BU02","account_id":"ACC023","amount_vnd":1816236368,"budget_vnd":1887520320},{"month":"2024-02","bu_id":"BU02","account_id":"ACC025","amount_vnd":1281583514,"budget_vnd":1415640240},{"month":"2024-02","bu_id":"BU02","account_id":"ACC024","amount_vnd":963603203,"budget_vnd":943760160},{"month":"2024-02","bu_id":"BU03","account_id":"ACC003","amount_vnd":42787841953,"budget_vnd":45287812499},{"month":"2024-02","bu_id":"BU03","account_id":"ACC012","amount_vnd":11624882734,"budget_vnd":12680587499},{"month":"2024-02","bu_id":"BU03","account_id":"ACC020","amount_vnd":1692593472,"budget_vnd":1811331348},{"month":"2024-02","bu_id":"BU03","account_id":"ACC023","amount_vnd":649319508,"budget_vnd":658665944},{"month":"2024-02","bu_id":"BU03","account_id":"ACC025","amount_vnd":435594532,"budget_vnd":493999458},{"month":"2024-02","bu_id":"BU03","account_id":"ACC024","amount_vnd":302515902,"budget_vnd":329332972},{"month":"2024-02","bu_id":"BU04","account_id":"ACC002","amount_vnd":34707338489,"budget_vnd":36951250000},{"month":"2024-02","bu_id":"BU04","account_id":"ACC013","amount_vnd":9058660071,"budget_vnd":9237812500},{"month":"2024-02","bu_id":"BU04","account_id":"ACC020","amount_vnd":3710449649,"budget_vnd":3694755487},{"month":"2024-02","bu_id":"BU04","account_id":"ACC023","amount_vnd":1242459392,"budget_vnd":1343547450},{"month":"2024-02","bu_id":"BU04","account_id":"ACC025","amount_vnd":887591683,"budget_vnd":1007660587},{"month":"2024-02","bu_id":"BU04","account_id":"ACC024","amount_vnd":644282681,"budget_vnd":671773725},{"month":"2024-02","bu_id":"CORP","account_id":"ACC020","amount_vnd":20534603286,"budget_vnd":17951738853},{"month":"2024-02","bu_id":"CORP","account_id":"ACC021","amount_vnd":2720071720,"budget_vnd":2692760828},{"month":"2024-02","bu_id":"CORP","account_id":"ACC022","amount_vnd":878367768,"budget_vnd":897586942},{"month":"2024-02","bu_id":"CORP","account_id":"ACC023","amount_vnd":3701758057,"budget_vnd":3365951035},{"month":"2024-02","bu_id":"CORP","account_id":"ACC024","amount_vnd":853669226,"budget_vnd":897586942},{"month":"2024-02","bu_id":"CORP","account_id":"ACC025","amount_vnd":5113664876,"budget_vnd":4487934713},{"month":"2024-02","bu_id":"CORP","account_id":"ACC026","amount_vnd":1040534805,"budget_vnd":1121983678},{"month":"2024-02","bu_id":"CORP","account_id":"ACC027","amount_vnd":3895254832,"budget_vnd":4039141242},{"month":"2024-02","bu_id":"CORP","account_id":"ACC028","amount_vnd":2477627259,"budget_vnd":2243967356},{"month":"2024-02","bu_id":"CORP","account_id":"ACC029","amount_vnd":1821758552,"budget_vnd":1795173885},{"month":"2024-02","bu_id":"CORP","account_id":"ACC030","amount_vnd":1274873895,"budget_vnd":1346380414},{"month":"2024-02","bu_id":"CORP","account_id":"ACC031","amount_vnd":506769176,"budget_vnd":448793471},{"month":"2024-02","bu_id":"CORP","account_id":"ACC032","amount_vnd":885708920,"budget_vnd":897586942},{"month":"2024-02","bu_id":"CORP","account_id":"ACC033","amount_vnd":5850138049,"budget_vnd":5609918391},{"month":"2024-02","bu_id":"CORP","account_id":"ACC034","amount_vnd":1114035550,"budget_vnd":1121983678},{"month":"2024-02","bu_id":"CORP","account_id":"ACC040","amount_vnd":3559899651,"budget_vnd":3306899262},{"month":"2024-02","bu_id":"CORP","account_id":"ACC041","amount_vnd":690485400,"budget_vnd":708621270},{"month":"2024-02","bu_id":"CORP","account_id":"ACC005","amount_vnd":1212412110,"budget_vnd":708621270},{"month":"2024-02","bu_id":"CORP","account_id":"ACC042","amount_vnd":8009175549,"budget_vnd":8169359059},{"month":"2024-03","bu_id":"BU01","account_id":"ACC001","amount_vnd":76249930619,"budget_vnd":83533824000},{"month":"2024-03","bu_id":"BU01","account_id":"ACC010","amount_vnd":49624800246,"budget_vnd":56803000319},{"month":"2024-03","bu_id":"BU01","account_id":"ACC020","amount_vnd":3573877773,"budget_vnd":4083467452},{"month":"2024-03","bu_id":"BU01","account_id":"ACC023","amount_vnd":1263790764,"budget_vnd":1484897255},{"month":"2024-03","bu_id":"BU01","account_id":"ACC025","amount_vnd":1032523816,"budget_vnd":1113672941},{"month":"2024-03","bu_id":"BU01","account_id":"ACC024","amount_vnd":644162344,"budget_vnd":742448627},{"month":"2024-03","bu_id":"BU02","account_id":"ACC001","amount_vnd":37019832902,"budget_vnd":41440608000},{"month":"2024-03","bu_id":"BU02","account_id":"ACC011","amount_vnd":13671797539,"budget_vnd":15747431040},{"month":"2024-03","bu_id":"BU02","account_id":"ACC020","amount_vnd":3098996911,"budget_vnd":3683241239},{"month":"2024-03","bu_id":"BU02","account_id":"ACC023","amount_vnd":1163519527,"budget_vnd":1339360450},{"month":"2024-03","bu_id":"BU02","account_id":"ACC025","amount_vnd":890646430,"budget_vnd":1004520337},{"month":"2024-03","bu_id":"BU02","account_id":"ACC024","amount_vnd":566088272,"budget_vnd":669680225},{"month":"2024-03","bu_id":"BU03","account_id":"ACC003","amount_vnd":30203449281,"budget_vnd":32041240000},{"month":"2024-03","bu_id":"BU03","account_id":"ACC012","amount_vnd":8628257753,"budget_vnd":8971547200},{"month":"2024-03","bu_id":"BU03","account_id":"ACC020","amount_vnd":1253424811,"budget_vnd":1281521435},{"month":"2024-03","bu_id":"BU03","account_id":"ACC023","amount_vnd":440417343,"budget_vnd":466007794},{"month":"2024-03","bu_id":"BU03","account_id":"ACC025","amount_vnd":348745757,"budget_vnd":349505845},{"month":"2024-03","bu_id":"BU03","account_id":"ACC024","amount_vnd":219001337,"budget_vnd":233003897},{"month":"2024-03","bu_id":"BU04","account_id":"ACC002","amount_vnd":28128720749,"budget_vnd":26648160000},{"month":"2024-03","bu_id":"BU04","account_id":"ACC013","amount_vnd":7187213274,"budget_vnd":6662040000},{"month":"2024-03","bu_id":"BU04","account_id":"ACC020","amount_vnd":2844192950,"budget_vnd":2664549518},{"month":"2024-03","bu_id":"BU04","account_id":"ACC023","amount_vnd":950830970,"budget_vnd":968927097},{"month":"2024-03","bu_id":"BU04","account_id":"ACC025","amount_vnd":705493938,"budget_vnd":726695323},{"month":"2024-03","bu_id":"BU04","account_id":"ACC024","amount_vnd":475976305,"budget_vnd":484463548},{"month":"2024-03","bu_id":"CORP","account_id":"ACC020","amount_vnd":14813925716,"budget_vnd":13041746949},{"month":"2024-03","bu_id":"CORP","account_id":"ACC021","amount_vnd":2260205782,"budget_vnd":1956262042},{"month":"2024-03","bu_id":"CORP","account_id":"ACC022","amount_vnd":705343743,"budget_vnd":652087347},{"month":"2024-03","bu_id":"CORP","account_id":"ACC023","amount_vnd":2319430837,"budget_vnd":2445327553},{"month":"2024-03","bu_id":"CORP","account_id":"ACC024","amount_vnd":687089786,"budget_vnd":652087347},{"month":"2024-03","bu_id":"CORP","account_id":"ACC025","amount_vnd":3214792367,"budget_vnd":3260436737},{"month":"2024-03","bu_id":"CORP","account_id":"ACC026","amount_vnd":875293982,"budget_vnd":815109184},{"month":"2024-03","bu_id":"CORP","account_id":"ACC027","amount_vnd":3260702840,"budget_vnd":2934393063},{"month":"2024-03","bu_id":"CORP","account_id":"ACC028","amount_vnd":1576830508,"budget_vnd":1630218368},{"month":"2024-03","bu_id":"CORP","account_id":"ACC029","amount_vnd":1249365861,"budget_vnd":1304174694},{"month":"2024-03","bu_id":"CORP","account_id":"ACC030","amount_vnd":931830792,"budget_vnd":978131021},{"month":"2024-03","bu_id":"CORP","account_id":"ACC031","amount_vnd":379742501,"budget_vnd":326043673},{"month":"2024-03","bu_id":"CORP","account_id":"ACC032","amount_vnd":696568133,"budget_vnd":652087347},{"month":"2024-03","bu_id":"CORP","account_id":"ACC033","amount_vnd":4799318534,"budget_vnd":4075545921},{"month":"2024-03","bu_id":"CORP","account_id":"ACC034","amount_vnd":885090686,"budget_vnd":815109184},{"month":"2024-03","bu_id":"CORP","account_id":"ACC040","amount_vnd":2623133816,"budget_vnd":2402427069},{"month":"2024-03","bu_id":"CORP","account_id":"ACC041","amount_vnd":527167968,"budget_vnd":514805800},{"month":"2024-03","bu_id":"CORP","account_id":"ACC005","amount_vnd":704646368,"budget_vnd":514805800},{"month":"2024-03","bu_id":"CORP","account_id":"ACC042","amount_vnd":6594264788,"budget_vnd":6726150083},{"month":"2024-04","bu_id":"BU01","account_id":"ACC001","amount_vnd":85296000062,"budget_vnd":91235340000},{"month":"2024-04","bu_id":"BU01","account_id":"ACC010","amount_vnd":55813845445,"budget_vnd":62040031199},{"month":"2024-04","bu_id":"BU01","account_id":"ACC020","amount_vnd":3817162698,"budget_vnd":4459948360},{"month":"2024-04","bu_id":"BU01","account_id":"ACC023","amount_vnd":1395880418,"budget_vnd":1621799403},{"month":"2024-04","bu_id":"BU01","account_id":"ACC025","amount_vnd":1150289651,"budget_vnd":1216349552},{"month":"2024-04","bu_id":"BU01","account_id":"ACC024","amount_vnd":765604515,"budget_vnd":810899701},{"month":"2024-04","bu_id":"BU02","account_id":"ACC001","amount_vnd":44825432639,"budget_vnd":45089280000},{"month":"2024-04","bu_id":"BU02","account_id":"ACC011","amount_vnd":16539983490,"budget_vnd":17133926400},{"month":"2024-04","bu_id":"BU02","account_id":"ACC020","amount_vnd":3760253347,"budget_vnd":4007535206},{"month":"2024-04","bu_id":"BU02","account_id":"ACC023","amount_vnd":1363288858,"budget_vnd":1457285529},{"month":"2024-04","bu_id":"BU02","account_id":"ACC025","amount_vnd":1021788870,"budget_vnd":1092964147},{"month":"2024-04","bu_id":"BU02","account_id":"ACC024","amount_vnd":695824100,"budget_vnd":728642764},{"month":"2024-04","bu_id":"BU03","account_id":"ACC003","amount_vnd":35318728217,"budget_vnd":34761212500},{"month":"2024-04","bu_id":"BU03","account_id":"ACC012","amount_vnd":10022056885,"budget_vnd":9733139500},{"month":"2024-04","bu_id":"BU03","account_id":"ACC020","amount_vnd":1473503040,"budget_vnd":1390309455},{"month":"2024-04","bu_id":"BU03","account_id":"ACC023","amount_vnd":533475585,"budget_vnd":505567074},{"month":"2024-04","bu_id":"BU03","account_id":"ACC025","amount_vnd":364187700,"budget_vnd":379175305},{"month":"2024-04","bu_id":"BU03","account_id":"ACC024","amount_vnd":257807376,"budget_vnd":252783537},{"month":"2024-04","bu_id":"BU04","account_id":"ACC002","amount_vnd":28301803307,"budget_vnd":29452850000},{"month":"2024-04","bu_id":"BU04","account_id":"ACC013","amount_vnd":7017730847,"budget_vnd":7363212500},{"month":"2024-04","bu_id":"BU04","account_id":"ACC020","amount_vnd":2892897835,"budget_vnd":2944990471},{"month":"2024-04","bu_id":"BU04","account_id":"ACC023","amount_vnd":1081200813,"budget_vnd":1070905626},{"month":"2024-04","bu_id":"BU04","account_id":"ACC025","amount_vnd":722624939,"budget_vnd":803179219},{"month":"2024-04","bu_id":"BU04","account_id":"ACC024","amount_vnd":501110367,"budget_vnd":535452813},{"month":"2024-04","bu_id":"CORP","account_id":"ACC020","amount_vnd":16439093433,"budget_vnd":14724389281},{"month":"2024-04","bu_id":"CORP","account_id":"ACC021","amount_vnd":2244934345,"budget_vnd":2208658392},{"month":"2024-04","bu_id":"CORP","account_id":"ACC022","amount_vnd":809679601,"budget_vnd":736219464},{"month":"2024-04","bu_id":"CORP","account_id":"ACC023","amount_vnd":2640567390,"budget_vnd":2760822990},{"month":"2024-04","bu_id":"CORP","account_id":"ACC024","amount_vnd":807461365,"budget_vnd":736219464},{"month":"2024-04","bu_id":"CORP","account_id":"ACC025","amount_vnd":4128558017,"budget_vnd":3681097320},{"month":"2024-04","bu_id":"CORP","account_id":"ACC026","amount_vnd":1027323143,"budget_vnd":920274330},{"month":"2024-04","bu_id":"CORP","account_id":"ACC027","amount_vnd":3419745660,"budget_vnd":3312987588},{"month":"2024-04","bu_id":"CORP","account_id":"ACC028","amount_vnd":2158913469,"budget_vnd":1840548660},{"month":"2024-04","bu_id":"CORP","account_id":"ACC029","amount_vnd":1443615778,"budget_vnd":1472438928},{"month":"2024-04","bu_id":"CORP","account_id":"ACC030","amount_vnd":1152580317,"budget_vnd":1104329196},{"month":"2024-04","bu_id":"CORP","account_id":"ACC031","amount_vnd":387150186,"budget_vnd":368109732},{"month":"2024-04","bu_id":"CORP","account_id":"ACC032","amount_vnd":831849041,"budget_vnd":736219464},{"month":"2024-04","bu_id":"CORP","account_id":"ACC033","amount_vnd":4763997623,"budget_vnd":4601371650},{"month":"2024-04","bu_id":"CORP","account_id":"ACC034","amount_vnd":854940847,"budget_vnd":920274330},{"month":"2024-04","bu_id":"CORP","account_id":"ACC040","amount_vnd":2813126132,"budget_vnd":2712387499},{"month":"2024-04","bu_id":"CORP","account_id":"ACC041","amount_vnd":691235618,"budget_vnd":581225892},{"month":"2024-04","bu_id":"CORP","account_id":"ACC005","amount_vnd":978692530,"budget_vnd":581225892},{"month":"2024-04","bu_id":"CORP","account_id":"ACC042","amount_vnd":7659567849,"budget_vnd":7812759205},{"month":"2024-05","bu_id":"BU01","account_id":"ACC001","amount_vnd":91505343514,"budget_vnd":99092592000},{"month":"2024-05","bu_id":"BU01","account_id":"ACC010","amount_vnd":63673907740,"budget_vnd":67382962559},{"month":"2024-05","bu_id":"BU01","account_id":"ACC020","amount_vnd":4234058314,"budget_vnd":4844042267},{"month":"2024-05","bu_id":"BU01","account_id":"ACC023","amount_vnd":1731422796,"budget_vnd":1761469915},{"month":"2024-05","bu_id":"BU01","account_id":"ACC025","amount_vnd":1270972990,"budget_vnd":1321102436},{"month":"2024-05","bu_id":"BU01","account_id":"ACC024","amount_vnd":849871810,"budget_vnd":880734957},{"month":"2024-05","bu_id":"BU02","account_id":"ACC001","amount_vnd":43271512323,"budget_vnd":48789864000},{"month":"2024-05","bu_id":"BU02","account_id":"ACC011","amount_vnd":17072639524,"budget_vnd":18540148320},{"month":"2024-05","bu_id":"BU02","account_id":"ACC020","amount_vnd":3609854539,"budget_vnd":4336443112},{"month":"2024-05","bu_id":"BU02","account_id":"ACC023","amount_vnd":1464738356,"budget_vnd":1576888404},{"month":"2024-05","bu_id":"BU02","account_id":"ACC025","amount_vnd":1006521023,"budget_vnd":1182666303},{"month":"2024-05","bu_id":"BU02","account_id":"ACC024","amount_vnd":738473310,"budget_vnd":788444202},{"month":"2024-05","bu_id":"BU03","account_id":"ACC003","amount_vnd":36377666458,"budget_vnd":37506420000},{"month":"2024-05","bu_id":"BU03","account_id":"ACC012","amount_vnd":10046097998,"budget_vnd":10501797600},{"month":"2024-05","bu_id":"BU03","account_id":"ACC020","amount_vnd":1432781127,"budget_vnd":1500106774},{"month":"2024-05","bu_id":"BU03","account_id":"ACC023","amount_vnd":518294552,"budget_vnd":545493372},{"month":"2024-05","bu_id":"BU03","account_id":"ACC025","amount_vnd":392372017,"budget_vnd":409120029},{"month":"2024-05","bu_id":"BU03","account_id":"ACC024","amount_vnd":254641699,"budget_vnd":272746686},{"month":"2024-05","bu_id":"BU04","account_id":"ACC002","amount_vnd":28508673876,"budget_vnd":32358480000},{"month":"2024-05","bu_id":"BU04","account_id":"ACC013","amount_vnd":6857464882,"budget_vnd":8089620000},{"month":"2024-05","bu_id":"BU04","account_id":"ACC020","amount_vnd":2760682763,"budget_vnd":3235524415},{"month":"2024-05","bu_id":"BU04","account_id":"ACC023","amount_vnd":1048754863,"budget_vnd":1176554332},{"month":"2024-05","bu_id":"BU04","account_id":"ACC025","amount_vnd":730404860,"budget_vnd":882415749},{"month":"2024-05","bu_id":"BU04","account_id":"ACC024","amount_vnd":529996274,"budget_vnd":588277166},{"month":"2024-05","bu_id":"CORP","account_id":"ACC020","amount_vnd":14264754915,"budget_vnd":15174402908},{"month":"2024-05","bu_id":"CORP","account_id":"ACC021","amount_vnd":2358941492,"budget_vnd":2276160436},{"month":"2024-05","bu_id":"CORP","account_id":"ACC022","amount_vnd":707840289,"budget_vnd":758720145},{"month":"2024-05","bu_id":"CORP","account_id":"ACC023","amount_vnd":3290791958,"budget_vnd":2845200545},{"month":"2024-05","bu_id":"CORP","account_id":"ACC024","amount_vnd":882946861,"budget_vnd":758720145},{"month":"2024-05","bu_id":"CORP","account_id":"ACC025","amount_vnd":3735373082,"budget_vnd":3793600727},{"month":"2024-05","bu_id":"CORP","account_id":"ACC026","amount_vnd":954612831,"budget_vnd":948400181},{"month":"2024-05","bu_id":"CORP","account_id":"ACC027","amount_vnd":3912648972,"budget_vnd":3414240654},{"month":"2024-05","bu_id":"CORP","account_id":"ACC028","amount_vnd":1822911137,"budget_vnd":1896800363},{"month":"2024-05","bu_id":"CORP","account_id":"ACC029","amount_vnd":1624001530,"budget_vnd":1517440290},{"month":"2024-05","bu_id":"CORP","account_id":"ACC030","amount_vnd":1085288991,"budget_vnd":1138080218},{"month":"2024-05","bu_id":"CORP","account_id":"ACC031","amount_vnd":361249445,"budget_vnd":379360072},{"month":"2024-05","bu_id":"CORP","account_id":"ACC032","amount_vnd":817472194,"budget_vnd":758720145},{"month":"2024-05","bu_id":"CORP","account_id":"ACC033","amount_vnd":5229170350,"budget_vnd":4742000909},{"month":"2024-05","bu_id":"CORP","account_id":"ACC034","amount_vnd":982511564,"budget_vnd":948400181},{"month":"2024-05","bu_id":"CORP","account_id":"ACC040","amount_vnd":2790920730,"budget_vnd":2795284746},{"month":"2024-05","bu_id":"CORP","account_id":"ACC041","amount_vnd":534521822,"budget_vnd":598989588},{"month":"2024-05","bu_id":"CORP","account_id":"ACC005","amount_vnd":559083203,"budget_vnd":598989588},{"month":"2024-05","bu_id":"CORP","account_id":"ACC042","amount_vnd":7142282683,"budget_vnd":7285128336},{"month":"2024-06","bu_id":"BU01","account_id":"ACC001","amount_vnd":88233989393,"budget_vnd":98262000000},{"month":"2024-06","bu_id":"BU01","account_id":"ACC010","amount_vnd":59266179592,"budget_vnd":66818159999},{"month":"2024-06","bu_id":"BU01","account_id":"ACC020","amount_vnd":4320506500,"budget_vnd":4803439608},{"month":"2024-06","bu_id":"BU01","account_id":"ACC023","amount_vnd":1539421541,"budget_vnd":1746705312},{"month":"2024-06","bu_id":"BU01","account_id":"ACC025","amount_vnd":1218454357,"budget_vnd":1310028984},{"month":"2024-06","bu_id":"BU01","account_id":"ACC024","amount_vnd":817412978,"budget_vnd":873352656},{"month":"2024-06","bu_id":"BU02","account_id":"ACC001","amount_vnd":50777463638,"budget_vnd":48204000000},{"month":"2024-06","bu_id":"BU02","account_id":"ACC011","amount_vnd":19395796747,"budget_vnd":18317520000},{"month":"2024-06","bu_id":"BU02","account_id":"ACC020","amount_vnd":4657998197,"budget_vnd":4284371520},{"month":"2024-06","bu_id":"BU02","account_id":"ACC023","amount_vnd":1728587863,"budget_vnd":1557953280},{"month":"2024-06","bu_id":"BU02","account_id":"ACC025","amount_vnd":1175063521,"budget_vnd":1168464960},{"month":"2024-06","bu_id":"BU02","account_id":"ACC024","amount_vnd":793831341,"budget_vnd":778976640},{"month":"2024-06","bu_id":"BU03","account_id":"ACC003","amount_vnd":36861253487,"budget_vnd":36951250000},{"month":"2024-06","bu_id":"BU03","account_id":"ACC012","amount_vnd":10222530674,"budget_vnd":10346350000},{"month":"2024-06","bu_id":"BU03","account_id":"ACC020","amount_vnd":1520637646,"budget_vnd":1477902195},{"month":"2024-06","bu_id":"BU03","account_id":"ACC023","amount_vnd":515364362,"budget_vnd":537418980},{"month":"2024-06","bu_id":"BU03","account_id":"ACC025","amount_vnd":399507687,"budget_vnd":403064235},{"month":"2024-06","bu_id":"BU03","account_id":"ACC024","amount_vnd":254277054,"budget_vnd":268709490},{"month":"2024-06","bu_id":"BU04","account_id":"ACC002","amount_vnd":33261316984,"budget_vnd":32445000000},{"month":"2024-06","bu_id":"BU04","account_id":"ACC013","amount_vnd":8197296726,"budget_vnd":8111250000},{"month":"2024-06","bu_id":"BU04","account_id":"ACC020","amount_vnd":3251340406,"budget_vnd":3244175550},{"month":"2024-06","bu_id":"BU04","account_id":"ACC023","amount_vnd":1191163156,"budget_vnd":1179700200},{"month":"2024-06","bu_id":"BU04","account_id":"ACC025","amount_vnd":870554023,"budget_vnd":884775150},{"month":"2024-06","bu_id":"BU04","account_id":"ACC024","amount_vnd":642771938,"budget_vnd":589850100},{"month":"2024-06","bu_id":"CORP","account_id":"ACC020","amount_vnd":17474768177,"budget_vnd":15894185786},{"month":"2024-06","bu_id":"CORP","account_id":"ACC021","amount_vnd":2325230877,"budget_vnd":2384127867},{"month":"2024-06","bu_id":"CORP","account_id":"ACC022","amount_vnd":865665112,"budget_vnd":794709289},{"month":"2024-06","bu_id":"CORP","account_id":"ACC023","amount_vnd":2801083687,"budget_vnd":2980159834},{"month":"2024-06","bu_id":"CORP","account_id":"ACC024","amount_vnd":812560639,"budget_vnd":794709289},{"month":"2024-06","bu_id":"CORP","account_id":"ACC025","amount_vnd":4334408160,"budget_vnd":3973546446},{"month":"2024-06","bu_id":"CORP","account_id":"ACC026","amount_vnd":986157106,"budget_vnd":993386611},{"month":"2024-06","bu_id":"CORP","account_id":"ACC027","amount_vnd":3780685650,"budget_vnd":3576191801},{"month":"2024-06","bu_id":"CORP","account_id":"ACC028","amount_vnd":2167830221,"budget_vnd":1986773223},{"month":"2024-06","bu_id":"CORP","account_id":"ACC029","amount_vnd":1586688375,"budget_vnd":1589418578},{"month":"2024-06","bu_id":"CORP","account_id":"ACC030","amount_vnd":1266200519,"budget_vnd":1192063933},{"month":"2024-06","bu_id":"CORP","account_id":"ACC031","amount_vnd":462625614,"budget_vnd":397354644},{"month":"2024-06","bu_id":"CORP","account_id":"ACC032","amount_vnd":889577695,"budget_vnd":794709289},{"month":"2024-06","bu_id":"CORP","account_id":"ACC033","amount_vnd":5234899755,"budget_vnd":4966933058},{"month":"2024-06","bu_id":"CORP","account_id":"ACC034","amount_vnd":1036523585,"budget_vnd":993386611},{"month":"2024-06","bu_id":"CORP","account_id":"ACC040","amount_vnd":2999758129,"budget_vnd":2927876329},{"month":"2024-06","bu_id":"CORP","account_id":"ACC041","amount_vnd":564008009,"budget_vnd":627402070},{"month":"2024-06","bu_id":"CORP","account_id":"ACC005","amount_vnd":845818759,"budget_vnd":627402070},{"month":"2024-06","bu_id":"CORP","account_id":"ACC042","amount_vnd":7908098132,"budget_vnd":8066260094},{"month":"2024-07","bu_id":"BU01","account_id":"ACC001","amount_vnd":99067848065,"budget_vnd":97386912000},{"month":"2024-07","bu_id":"BU01","account_id":"ACC010","amount_vnd":70425704145,"budget_vnd":66223100159},{"month":"2024-07","bu_id":"BU01","account_id":"ACC020","amount_vnd":5150082341,"budget_vnd":4760661806},{"month":"2024-07","bu_id":"BU01","account_id":"ACC023","amount_vnd":1858288617,"budget_vnd":1731149747},{"month":"2024-07","bu_id":"BU01","account_id":"ACC025","amount_vnd":1303463020,"budget_vnd":1298362310},{"month":"2024-07","bu_id":"BU01","account_id":"ACC024","amount_vnd":852936224,"budget_vnd":865574873},{"month":"2024-07","bu_id":"BU02","account_id":"ACC001","amount_vnd":41882484797,"budget_vnd":47603304000},{"month":"2024-07","bu_id":"BU02","account_id":"ACC011","amount_vnd":16145654148,"budget_vnd":18089255520},{"month":"2024-07","bu_id":"BU02","account_id":"ACC020","amount_vnd":3800834722,"budget_vnd":4230981659},{"month":"2024-07","bu_id":"BU02","account_id":"ACC023","amount_vnd":1395080450,"budget_vnd":1538538785},{"month":"2024-07","bu_id":"BU02","account_id":"ACC025","amount_vnd":1070039989,"budget_vnd":1153904088},{"month":"2024-07","bu_id":"BU02","account_id":"ACC024","amount_vnd":627378237,"budget_vnd":769269392},{"month":"2024-07","bu_id":"BU03","account_id":"ACC003","amount_vnd":36122137279,"budget_vnd":36388870000},{"month":"2024-07","bu_id":"BU03","account_id":"ACC012","amount_vnd":9801472166,"budget_vnd":10188883600},{"month":"2024-07","bu_id":"BU03","account_id":"ACC020","amount_vnd":1491602356,"budget_vnd":1455409244},{"month":"2024-07","bu_id":"BU03","account_id":"ACC023","amount_vnd":558155758,"budget_vnd":529239725},{"month":"2024-07","bu_id":"BU03","account_id":"ACC025","amount_vnd":406247090,"budget_vnd":396929793},{"month":"2024-07","bu_id":"BU03","account_id":"ACC024","amount_vnd":249853632,"budget_vnd":264619862},{"month":"2024-07","bu_id":"BU04","account_id":"ACC002","amount_vnd":33489145742,"budget_vnd":32502679999},{"month":"2024-07","bu_id":"BU04","account_id":"ACC013","amount_vnd":8601976692,"budget_vnd":8125669999},{"month":"2024-07","bu_id":"BU04","account_id":"ACC020","amount_vnd":3406071687,"budget_vnd":3249942973},{"month":"2024-07","bu_id":"BU04","account_id":"ACC023","amount_vnd":1209571990,"budget_vnd":1181797444},{"month":"2024-07","bu_id":"BU04","account_id":"ACC025","amount_vnd":968099638,"budget_vnd":886348083},{"month":"2024-07","bu_id":"BU04","account_id":"ACC024","amount_vnd":631789488,"budget_vnd":590898722},{"month":"2024-07","bu_id":"CORP","account_id":"ACC020","amount_vnd":15501751398,"budget_vnd":16002682807},{"month":"2024-07","bu_id":"CORP","account_id":"ACC021","amount_vnd":2656470755,"budget_vnd":2400402421},{"month":"2024-07","bu_id":"CORP","account_id":"ACC022","amount_vnd":908174471,"budget_vnd":800134140},{"month":"2024-07","bu_id":"CORP","account_id":"ACC023","amount_vnd":2831966781,"budget_vnd":3000503026},{"month":"2024-07","bu_id":"CORP","account_id":"ACC024","amount_vnd":766281912,"budget_vnd":800134140},{"month":"2024-07","bu_id":"CORP","account_id":"ACC025","amount_vnd":4305352368,"budget_vnd":4000670701},{"month":"2024-07","bu_id":"CORP","account_id":"ACC026","amount_vnd":959401671,"budget_vnd":1000167675},{"month":"2024-07","bu_id":"CORP","account_id":"ACC027","amount_vnd":3685791270,"budget_vnd":3600603631},{"month":"2024-07","bu_id":"CORP","account_id":"ACC028","amount_vnd":2347814071,"budget_vnd":2000335350},{"month":"2024-07","bu_id":"CORP","account_id":"ACC029","amount_vnd":1818178496,"budget_vnd":1600268280},{"month":"2024-07","bu_id":"CORP","account_id":"ACC030","amount_vnd":1141444298,"budget_vnd":1200201210},{"month":"2024-07","bu_id":"CORP","account_id":"ACC031","amount_vnd":446909038,"budget_vnd":400067070},{"month":"2024-07","bu_id":"CORP","account_id":"ACC032","amount_vnd":788564241,"budget_vnd":800134140},{"month":"2024-07","bu_id":"CORP","account_id":"ACC033","amount_vnd":5005629298,"budget_vnd":5000838377},{"month":"2024-07","bu_id":"CORP","account_id":"ACC034","amount_vnd":1153182595,"budget_vnd":1000167675},{"month":"2024-07","bu_id":"CORP","account_id":"ACC040","amount_vnd":3358715215,"budget_vnd":2947862622},{"month":"2024-07","bu_id":"CORP","account_id":"ACC041","amount_vnd":740335710,"budget_vnd":631684847},{"month":"2024-07","bu_id":"CORP","account_id":"ACC005","amount_vnd":784294387,"budget_vnd":631684847},{"month":"2024-07","bu_id":"CORP","account_id":"ACC042","amount_vnd":6891263142,"budget_vnd":7029088404},{"month":"2024-08","bu_id":"BU01","account_id":"ACC001","amount_vnd":92603574570,"budget_vnd":103501404000},{"month":"2024-08","bu_id":"BU01","account_id":"ACC010","amount_vnd":60645647161,"budget_vnd":70380954720},{"month":"2024-08","bu_id":"BU01","account_id":"ACC020","amount_vnd":4419169452,"budget_vnd":5059562633},{"month":"2024-08","bu_id":"BU01","account_id":"ACC023","amount_vnd":1663650603,"budget_vnd":1839840957},{"month":"2024-08","bu_id":"BU01","account_id":"ACC025","amount_vnd":1189817916,"budget_vnd":1379880718},{"month":"2024-08","bu_id":"BU01","account_id":"ACC024","amount_vnd":857093570,"budget_vnd":919920478},{"month":"2024-08","bu_id":"BU02","account_id":"ACC001","amount_vnd":46359684183,"budget_vnd":50413968000},{"month":"2024-08","bu_id":"BU02","account_id":"ACC011","amount_vnd":17797361123,"budget_vnd":19157307840},{"month":"2024-08","bu_id":"BU02","account_id":"ACC020","amount_vnd":4002618691,"budget_vnd":4480793475},{"month":"2024-08","bu_id":"BU02","account_id":"ACC023","amount_vnd":1499969126,"budget_vnd":1629379445},{"month":"2024-08","bu_id":"BU02","account_id":"ACC025","amount_vnd":1054062396,"budget_vnd":1222034584},{"month":"2024-08","bu_id":"BU02","account_id":"ACC024","amount_vnd":777232510,"budget_vnd":814689722},{"month":"2024-08","bu_id":"BU03","account_id":"ACC003","amount_vnd":35501607454,"budget_vnd":38431102500},{"month":"2024-08","bu_id":"BU03","account_id":"ACC012","amount_vnd":10317834834,"budget_vnd":10760708700},{"month":"2024-08","bu_id":"BU03","account_id":"ACC020","amount_vnd":1416831591,"budget_vnd":1537090375},{"month":"2024-08","bu_id":"BU03","account_id":"ACC023","amount_vnd":527804344,"budget_vnd":558941954},{"month":"2024-08","bu_id":"BU03","account_id":"ACC025","amount_vnd":398183270,"budget_vnd":419206466},{"month":"2024-08","bu_id":"BU03","account_id":"ACC024","amount_vnd":242979898,"budget_vnd":279470977},{"month":"2024-08","bu_id":"BU04","account_id":"ACC002","amount_vnd":36009062135,"budget_vnd":34903610000},{"month":"2024-08","bu_id":"BU04","account_id":"ACC013","amount_vnd":9159865782,"budget_vnd":8725902500},{"month":"2024-08","bu_id":"BU04","account_id":"ACC020","amount_vnd":3412202935,"budget_vnd":3490011963},{"month":"2024-08","bu_id":"BU04","account_id":"ACC023","amount_vnd":1197791348,"budget_vnd":1269095259},{"month":"2024-08","bu_id":"BU04","account_id":"ACC025","amount_vnd":990389700,"budget_vnd":951821444},{"month":"2024-08","bu_id":"BU04","account_id":"ACC024","amount_vnd":607671600,"budget_vnd":634547629},{"month":"2024-08","bu_id":"CORP","account_id":"ACC020","amount_vnd":16529650195,"budget_vnd":15996018553},{"month":"2024-08","bu_id":"CORP","account_id":"ACC021","amount_vnd":2477433776,"budget_vnd":2399402783},{"month":"2024-08","bu_id":"CORP","account_id":"ACC022","amount_vnd":836901618,"budget_vnd":799800927},{"month":"2024-08","bu_id":"CORP","account_id":"ACC023","amount_vnd":2988090979,"budget_vnd":2999253478},{"month":"2024-08","bu_id":"CORP","account_id":"ACC024","amount_vnd":813509165,"budget_vnd":799800927},{"month":"2024-08","bu_id":"CORP","account_id":"ACC025","amount_vnd":4055423715,"budget_vnd":3999004638},{"month":"2024-08","bu_id":"CORP","account_id":"ACC026","amount_vnd":1047886224,"budget_vnd":999751159},{"month":"2024-08","bu_id":"CORP","account_id":"ACC027","amount_vnd":3949670210,"budget_vnd":3599104174},{"month":"2024-08","bu_id":"CORP","account_id":"ACC028","amount_vnd":2078424854,"budget_vnd":1999502319},{"month":"2024-08","bu_id":"CORP","account_id":"ACC029","amount_vnd":1704990352,"budget_vnd":1599601855},{"month":"2024-08","bu_id":"CORP","account_id":"ACC030","amount_vnd":1120829554,"budget_vnd":1199701391},{"month":"2024-08","bu_id":"CORP","account_id":"ACC031","amount_vnd":462606169,"budget_vnd":399900463},{"month":"2024-08","bu_id":"CORP","account_id":"ACC032","amount_vnd":778700190,"budget_vnd":799800927},{"month":"2024-08","bu_id":"CORP","account_id":"ACC033","amount_vnd":5452588969,"budget_vnd":4998755798},{"month":"2024-08","bu_id":"CORP","account_id":"ACC034","amount_vnd":1051254353,"budget_vnd":999751159},{"month":"2024-08","bu_id":"CORP","account_id":"ACC040","amount_vnd":3069479888,"budget_vnd":2946634996},{"month":"2024-08","bu_id":"CORP","account_id":"ACC041","amount_vnd":627948131,"budget_vnd":631421785},{"month":"2024-08","bu_id":"CORP","account_id":"ACC005","amount_vnd":1063883540,"budget_vnd":631421785},{"month":"2024-08","bu_id":"CORP","account_id":"ACC042","amount_vnd":8314028390,"budget_vnd":8480308957},{"month":"2024-09","bu_id":"BU01","account_id":"ACC001","amount_vnd":87348445619,"budget_vnd":98551224000},{"month":"2024-09","bu_id":"BU01","account_id":"ACC010","amount_vnd":60803762629,"budget_vnd":67014832319},{"month":"2024-09","bu_id":"BU01","account_id":"ACC020","amount_vnd":4549531652,"budget_vnd":4817578034},{"month":"2024-09","bu_id":"BU01","account_id":"ACC023","amount_vnd":1480290107,"budget_vnd":1751846557},{"month":"2024-09","bu_id":"BU01","account_id":"ACC025","amount_vnd":1094365427,"budget_vnd":1313884918},{"month":"2024-09","bu_id":"BU01","account_id":"ACC024","amount_vnd":764557666,"budget_vnd":875923278},{"month":"2024-09","bu_id":"BU02","account_id":"ACC001","amount_vnd":47569851589,"budget_vnd":47836908000},{"month":"2024-09","bu_id":"BU02","account_id":"ACC011","amount_vnd":17427782707,"budget_vnd":18178025040},{"month":"2024-09","bu_id":"BU02","account_id":"ACC020","amount_vnd":3928363045,"budget_vnd":4251744383},{"month":"2024-09","bu_id":"BU02","account_id":"ACC023","amount_vnd":1412470566,"budget_vnd":1546088866},{"month":"2024-09","bu_id":"BU02","account_id":"ACC025","amount_vnd":1188517391,"budget_vnd":1159566649},{"month":"2024-09","bu_id":"BU02","account_id":"ACC024","amount_vnd":791253263,"budget_vnd":773044433},{"month":"2024-09","bu_id":"BU03","account_id":"ACC003","amount_vnd":36781766550,"budget_vnd":36367240000},{"month":"2024-09","bu_id":"BU03","account_id":"ACC012","amount_vnd":9868520157,"budget_vnd":10182827200},{"month":"2024-09","bu_id":"BU03","account_id":"ACC020","amount_vnd":1451835980,"budget_vnd":1454544131},{"month":"2024-09","bu_id":"BU03","account_id":"ACC023","amount_vnd":567311113,"budget_vnd":528925138},{"month":"2024-09","bu_id":"BU03","account_id":"ACC025","amount_vnd":398938032,"budget_vnd":396693853},{"month":"2024-09","bu_id":"BU03","account_id":"ACC024","amount_vnd":272232357,"budget_vnd":264462569},{"month":"2024-09","bu_id":"BU04","account_id":"ACC002","amount_vnd":34841485576,"budget_vnd":33569760000},{"month":"2024-09","bu_id":"BU04","account_id":"ACC013","amount_vnd":8858571154,"budget_vnd":8392440000},{"month":"2024-09","bu_id":"BU04","account_id":"ACC020","amount_vnd":3538979263,"budget_vnd":3356640302},{"month":"2024-09","bu_id":"BU04","account_id":"ACC023","amount_vnd":1285554476,"budget_vnd":1220596473},{"month":"2024-09","bu_id":"BU04","account_id":"ACC025","amount_vnd":960929269,"budget_vnd":915447355},{"month":"2024-09","bu_id":"BU04","account_id":"ACC024","amount_vnd":625966537,"budget_vnd":610298236},{"month":"2024-09","bu_id":"CORP","account_id":"ACC020","amount_vnd":16837391931,"budget_vnd":15697157749},{"month":"2024-09","bu_id":"CORP","account_id":"ACC021","amount_vnd":2583683475,"budget_vnd":2354573662},{"month":"2024-09","bu_id":"CORP","account_id":"ACC022","amount_vnd":860469892,"budget_vnd":784857887},{"month":"2024-09","bu_id":"CORP","account_id":"ACC023","amount_vnd":3127675827,"budget_vnd":2943217078},{"month":"2024-09","bu_id":"CORP","account_id":"ACC024","amount_vnd":868276002,"budget_vnd":784857887},{"month":"2024-09","bu_id":"CORP","account_id":"ACC025","amount_vnd":3941356290,"budget_vnd":3924289437},{"month":"2024-09","bu_id":"CORP","account_id":"ACC026","amount_vnd":1156219202,"budget_vnd":981072359},{"month":"2024-09","bu_id":"CORP","account_id":"ACC027","amount_vnd":3495254379,"budget_vnd":3531860493},{"month":"2024-09","bu_id":"CORP","account_id":"ACC028","amount_vnd":1836952560,"budget_vnd":1962144718},{"month":"2024-09","bu_id":"CORP","account_id":"ACC029","amount_vnd":1700912204,"budget_vnd":1569715774},{"month":"2024-09","bu_id":"CORP","account_id":"ACC030","amount_vnd":1326327533,"budget_vnd":1177286831},{"month":"2024-09","bu_id":"CORP","account_id":"ACC031","amount_vnd":389393265,"budget_vnd":392428943},{"month":"2024-09","bu_id":"CORP","account_id":"ACC032","amount_vnd":795486041,"budget_vnd":784857887},{"month":"2024-09","bu_id":"CORP","account_id":"ACC033","amount_vnd":4609850699,"budget_vnd":4905361796},{"month":"2024-09","bu_id":"CORP","account_id":"ACC034","amount_vnd":912556893,"budget_vnd":981072359},{"month":"2024-09","bu_id":"CORP","account_id":"ACC040","amount_vnd":2984134208,"budget_vnd":2891581690},{"month":"2024-09","bu_id":"CORP","account_id":"ACC041","amount_vnd":573808719,"budget_vnd":619624648},{"month":"2024-09","bu_id":"CORP","account_id":"ACC005","amount_vnd":671171149,"budget_vnd":619624648},{"month":"2024-09","bu_id":"CORP","account_id":"ACC042","amount_vnd":7818171202,"budget_vnd":7974534626},{"month":"2024-10","bu_id":"BU01","account_id":"ACC001","amount_vnd":100171358324,"budget_vnd":107847180000},{"month":"2024-10","bu_id":"BU01","account_id":"ACC010","amount_vnd":67803541994,"budget_vnd":73336082400},{"month":"2024-10","bu_id":"BU01","account_id":"ACC020","amount_vnd":4499288258,"budget_vnd":5272001547},{"month":"2024-10","bu_id":"BU01","account_id":"ACC023","amount_vnd":1666992590,"budget_vnd":1917091471},{"month":"2024-10","bu_id":"BU01","account_id":"ACC025","amount_vnd":1382754535,"budget_vnd":1437818603},{"month":"2024-10","bu_id":"BU01","account_id":"ACC024","amount_vnd":901043751,"budget_vnd":958545735},{"month":"2024-10","bu_id":"BU02","account_id":"ACC001","amount_vnd":49571210980,"budget_vnd":52171560000},{"month":"2024-10","bu_id":"BU02","account_id":"ACC011","amount_vnd":18672081253,"budget_vnd":19825192800},{"month":"2024-10","bu_id":"BU02","account_id":"ACC020","amount_vnd":4488207166,"budget_vnd":4637008252},{"month":"2024-10","bu_id":"BU02","account_id":"ACC023","amount_vnd":1493470225,"budget_vnd":1686184819},{"month":"2024-10","bu_id":"BU02","account_id":"ACC025","amount_vnd":1097063531,"budget_vnd":1264638614},{"month":"2024-10","bu_id":"BU02","account_id":"ACC024","amount_vnd":775415435,"budget_vnd":843092409},{"month":"2024-10","bu_id":"BU03","account_id":"ACC003","amount_vnd":37750264476,"budget_vnd":39555862500},{"month":"2024-10","bu_id":"BU03","account_id":"ACC012","amount_vnd":10303479854,"budget_vnd":11075641500},{"month":"2024-10","bu_id":"BU03","account_id":"ACC020","amount_vnd":1457251139,"budget_vnd":1582076276},{"month":"2024-10","bu_id":"BU03","account_id":"ACC023","amount_vnd":553210745,"budget_vnd":575300464},{"month":"2024-10","bu_id":"BU03","account_id":"ACC025","amount_vnd":396454656,"budget_vnd":431475348},{"month":"2024-10","bu_id":"BU03","account_id":"ACC024","amount_vnd":282057752,"budget_vnd":287650232},{"month":"2024-10","bu_id":"BU04","account_id":"ACC002","amount_vnd":36704029747,"budget_vnd":37095450000},{"month":"2024-10","bu_id":"BU04","account_id":"ACC013","amount_vnd":9457596761,"budget_vnd":9273862500},{"month":"2024-10","bu_id":"BU04","account_id":"ACC020","amount_vnd":3583570055,"budget_vnd":3709174045},{"month":"2024-10","bu_id":"BU04","account_id":"ACC023","amount_vnd":1348193125,"budget_vnd":1348790562},{"month":"2024-10","bu_id":"BU04","account_id":"ACC025","amount_vnd":981809126,"budget_vnd":1011592921},{"month":"2024-10","bu_id":"BU04","account_id":"ACC024","amount_vnd":621281991,"budget_vnd":674395281},{"month":"2024-10","bu_id":"CORP","account_id":"ACC020","amount_vnd":16283118124,"budget_vnd":17038961628},{"month":"2024-10","bu_id":"CORP","account_id":"ACC021","amount_vnd":3010048876,"budget_vnd":2555844244},{"month":"2024-10","bu_id":"CORP","account_id":"ACC022","amount_vnd":990724095,"budget_vnd":851948081},{"month":"2024-10","bu_id":"CORP","account_id":"ACC023","amount_vnd":3289443886,"budget_vnd":3194805305},{"month":"2024-10","bu_id":"CORP","account_id":"ACC024","amount_vnd":1004073885,"budget_vnd":851948081},{"month":"2024-10","bu_id":"CORP","account_id":"ACC025","amount_vnd":4480259782,"budget_vnd":4259740407},{"month":"2024-10","bu_id":"CORP","account_id":"ACC026","amount_vnd":1182120610,"budget_vnd":1064935101},{"month":"2024-10","bu_id":"CORP","account_id":"ACC027","amount_vnd":4446677153,"budget_vnd":3833766366},{"month":"2024-10","bu_id":"CORP","account_id":"ACC028","amount_vnd":2429315619,"budget_vnd":2129870203},{"month":"2024-10","bu_id":"CORP","account_id":"ACC029","amount_vnd":1995417015,"budget_vnd":1703896162},{"month":"2024-10","bu_id":"CORP","account_id":"ACC030","amount_vnd":1454972577,"budget_vnd":1277922122},{"month":"2024-10","bu_id":"CORP","account_id":"ACC031","amount_vnd":463459163,"budget_vnd":425974040},{"month":"2024-10","bu_id":"CORP","account_id":"ACC032","amount_vnd":965032139,"budget_vnd":851948081},{"month":"2024-10","bu_id":"CORP","account_id":"ACC033","amount_vnd":6219653267,"budget_vnd":5324675508},{"month":"2024-10","bu_id":"CORP","account_id":"ACC034","amount_vnd":1228097962,"budget_vnd":1064935101},{"month":"2024-10","bu_id":"CORP","account_id":"ACC040","amount_vnd":3538785086,"budget_vnd":3138756089},{"month":"2024-10","bu_id":"CORP","account_id":"ACC041","amount_vnd":637533905,"budget_vnd":672590590},{"month":"2024-10","bu_id":"CORP","account_id":"ACC005","amount_vnd":1093871974,"budget_vnd":672590590},{"month":"2024-10","bu_id":"CORP","account_id":"ACC042","amount_vnd":8236461245,"budget_vnd":8401190469},{"month":"2024-11","bu_id":"BU01","account_id":"ACC001","amount_vnd":118636740852,"budget_vnd":114206400000},{"month":"2024-11","bu_id":"BU01","account_id":"ACC010","amount_vnd":77206095836,"budget_vnd":77660352000},{"month":"2024-11","bu_id":"BU01","account_id":"ACC020","amount_vnd":6099860100,"budget_vnd":5582865657},{"month":"2024-11","bu_id":"BU01","account_id":"ACC023","amount_vnd":2082700396,"budget_vnd":2030132966},{"month":"2024-11","bu_id":"BU01","account_id":"ACC025","amount_vnd":1589277969,"budget_vnd":1522599724},{"month":"2024-11","bu_id":"BU01","account_id":"ACC024","amount_vnd":1104132292,"budget_vnd":1015066483},{"month":"2024-11","bu_id":"BU02","account_id":"ACC001","amount_vnd":56450529239,"budget_vnd":55063800000},{"month":"2024-11","bu_id":"BU02","account_id":"ACC011","amount_vnd":22404465517,"budget_vnd":20924244000},{"month":"2024-11","bu_id":"BU02","account_id":"ACC020","amount_vnd":5298582718,"budget_vnd":4894070544},{"month":"2024-11","bu_id":"BU02","account_id":"ACC023","amount_vnd":1847776286,"budget_vnd":1779662016},{"month":"2024-11","bu_id":"BU02","account_id":"ACC025","amount_vnd":1403373881,"budget_vnd":1334746512},{"month":"2024-11","bu_id":"BU02","account_id":"ACC024","amount_vnd":885174228,"budget_vnd":889831008},{"month":"2024-11","bu_id":"BU03","account_id":"ACC003","amount_vnd":41561245947,"budget_vnd":41637750000},{"month":"2024-11","bu_id":"BU03","account_id":"ACC012","amount_vnd":12104704423,"budget_vnd":11658570000},{"month":"2024-11","bu_id":"BU03","account_id":"ACC020","amount_vnd":1519036276,"budget_vnd":1665343449},{"month":"2024-11","bu_id":"BU03","account_id":"ACC023","amount_vnd":632834206,"budget_vnd":605579436},{"month":"2024-11","bu_id":"BU03","account_id":"ACC025","amount_vnd":477634580,"budget_vnd":454184577},{"month":"2024-11","bu_id":"BU03","account_id":"ACC024","amount_vnd":309557135,"budget_vnd":302789718},{"month":"2024-11","bu_id":"BU04","account_id":"ACC002","amount_vnd":41538367275,"budget_vnd":39655000000},{"month":"2024-11","bu_id":"BU04","account_id":"ACC013","amount_vnd":10035422304,"budget_vnd":9913750000},{"month":"2024-11","bu_id":"BU04","account_id":"ACC020","amount_vnd":3883068781,"budget_vnd":3965103450},{"month":"2024-11","bu_id":"BU04","account_id":"ACC023","amount_vnd":1379261627,"budget_vnd":1441855800},{"month":"2024-11","bu_id":"BU04","account_id":"ACC025","amount_vnd":1034609503,"budget_vnd":1081391850},{"month":"2024-11","bu_id":"BU04","account_id":"ACC024","amount_vnd":695107038,"budget_vnd":720927900},{"month":"2024-11","bu_id":"CORP","account_id":"ACC020","amount_vnd":19833108681,"budget_vnd":19622203131},{"month":"2024-11","bu_id":"CORP","account_id":"ACC021","amount_vnd":3452254003,"budget_vnd":2943330469},{"month":"2024-11","bu_id":"CORP","account_id":"ACC022","amount_vnd":967859896,"budget_vnd":981110156},{"month":"2024-11","bu_id":"CORP","account_id":"ACC023","amount_vnd":3887697470,"budget_vnd":3679163087},{"month":"2024-11","bu_id":"CORP","account_id":"ACC024","amount_vnd":1102017940,"budget_vnd":981110156},{"month":"2024-11","bu_id":"CORP","account_id":"ACC025","amount_vnd":4736404700,"budget_vnd":4905550782},{"month":"2024-11","bu_id":"CORP","account_id":"ACC026","amount_vnd":1394130632,"budget_vnd":1226387695},{"month":"2024-11","bu_id":"CORP","account_id":"ACC027","amount_vnd":4135946349,"budget_vnd":4414995704},{"month":"2024-11","bu_id":"CORP","account_id":"ACC028","amount_vnd":2840097094,"budget_vnd":2452775391},{"month":"2024-11","bu_id":"CORP","account_id":"ACC029","amount_vnd":2223151509,"budget_vnd":1962220313},{"month":"2024-11","bu_id":"CORP","account_id":"ACC030","amount_vnd":1496733283,"budget_vnd":1471665234},{"month":"2024-11","bu_id":"CORP","account_id":"ACC031","amount_vnd":519281407,"budget_vnd":490555078},{"month":"2024-11","bu_id":"CORP","account_id":"ACC032","amount_vnd":1047296314,"budget_vnd":981110156},{"month":"2024-11","bu_id":"CORP","account_id":"ACC033","amount_vnd":5847589415,"budget_vnd":6131938478},{"month":"2024-11","bu_id":"CORP","account_id":"ACC034","amount_vnd":1214336884,"budget_vnd":1226387695},{"month":"2024-11","bu_id":"CORP","account_id":"ACC040","amount_vnd":3495451208,"budget_vnd":3614616366},{"month":"2024-11","bu_id":"CORP","account_id":"ACC041","amount_vnd":870957605,"budget_vnd":774560649},{"month":"2024-11","bu_id":"CORP","account_id":"ACC005","amount_vnd":1037653078,"budget_vnd":774560649},{"month":"2024-11","bu_id":"CORP","account_id":"ACC042","amount_vnd":9981892423,"budget_vnd":10181530271},{"month":"2024-12","bu_id":"BU01","account_id":"ACC001","amount_vnd":121127213182,"budget_vnd":123824952000},{"month":"2024-12","bu_id":"BU01","account_id":"ACC010","amount_vnd":81916113499,"budget_vnd":84200967359},{"month":"2024-12","bu_id":"BU01","account_id":"ACC020","amount_vnd":6099678242,"budget_vnd":6053058953},{"month":"2024-12","bu_id":"BU01","account_id":"ACC023","amount_vnd":2228152993,"budget_vnd":2201112346},{"month":"2024-12","bu_id":"BU01","account_id":"ACC025","amount_vnd":1643975098,"budget_vnd":1650834260},{"month":"2024-12","bu_id":"BU01","account_id":"ACC024","amount_vnd":1004846564,"budget_vnd":1100556173},{"month":"2024-12","bu_id":"BU02","account_id":"ACC001","amount_vnd":62018980647,"budget_vnd":59505984000},{"month":"2024-12","bu_id":"BU02","account_id":"ACC011","amount_vnd":23016602416,"budget_vnd":22612273920},{"month":"2024-12","bu_id":"BU02","account_id":"ACC020","amount_vnd":5023711886,"budget_vnd":5288891857},{"month":"2024-12","bu_id":"BU02","account_id":"ACC023","amount_vnd":2114677370,"budget_vnd":1923233402},{"month":"2024-12","bu_id":"BU02","account_id":"ACC025","amount_vnd":1427078319,"budget_vnd":1442425052},{"month":"2024-12","bu_id":"BU02","account_id":"ACC024","amount_vnd":982573012,"budget_vnd":961616701},{"month":"2024-12","bu_id":"BU03","account_id":"ACC003","amount_vnd":40480254082,"budget_vnd":44878645000},{"month":"2024-12","bu_id":"BU03","account_id":"ACC012","amount_vnd":11148845549,"budget_vnd":12566020600},{"month":"2024-12","bu_id":"BU03","account_id":"ACC020","amount_vnd":1626053803,"budget_vnd":1794966285},{"month":"2024-12","bu_id":"BU03","account_id":"ACC023","amount_vnd":547686616,"budget_vnd":652715012},{"month":"2024-12","bu_id":"BU03","account_id":"ACC025","amount_vnd":407826027,"budget_vnd":489536259},{"month":"2024-12","bu_id":"BU03","account_id":"ACC024","amount_vnd":301887453,"budget_vnd":326357506},{"month":"2024-12","bu_id":"BU04","account_id":"ACC002","amount_vnd":39844898308,"budget_vnd":43389780000},{"month":"2024-12","bu_id":"BU04","account_id":"ACC013","amount_vnd":10217194524,"budget_vnd":10847445000},{"month":"2024-12","bu_id":"BU04","account_id":"ACC020","amount_vnd":4194660649,"budget_vnd":4338544102},{"month":"2024-12","bu_id":"BU04","account_id":"ACC023","amount_vnd":1356758350,"budget_vnd":1577652400},{"month":"2024-12","bu_id":"BU04","account_id":"ACC025","amount_vnd":1070094869,"budget_vnd":1183239300},{"month":"2024-12","bu_id":"BU04","account_id":"ACC024","amount_vnd":760831622,"budget_vnd":788826200},{"month":"2024-12","bu_id":"CORP","account_id":"ACC020","amount_vnd":19549889576,"budget_vnd":20023822312},{"month":"2024-12","bu_id":"CORP","account_id":"ACC021","amount_vnd":3139652972,"budget_vnd":3003573346},{"month":"2024-12","bu_id":"CORP","account_id":"ACC022","amount_vnd":1030766321,"budget_vnd":1001191115},{"month":"2024-12","bu_id":"CORP","account_id":"ACC023","amount_vnd":4067501715,"budget_vnd":3754466683},{"month":"2024-12","bu_id":"CORP","account_id":"ACC024","amount_vnd":947238652,"budget_vnd":1001191115},{"month":"2024-12","bu_id":"CORP","account_id":"ACC025","amount_vnd":5463897165,"budget_vnd":5005955578},{"month":"2024-12","bu_id":"CORP","account_id":"ACC026","amount_vnd":1399089869,"budget_vnd":1251488894},{"month":"2024-12","bu_id":"CORP","account_id":"ACC027","amount_vnd":5029813284,"budget_vnd":4505360020},{"month":"2024-12","bu_id":"CORP","account_id":"ACC028","amount_vnd":2648755595,"budget_vnd":2502977789},{"month":"2024-12","bu_id":"CORP","account_id":"ACC029","amount_vnd":2271536283,"budget_vnd":2002382231},{"month":"2024-12","bu_id":"CORP","account_id":"ACC030","amount_vnd":1728569778,"budget_vnd":1501786673},{"month":"2024-12","bu_id":"CORP","account_id":"ACC031","amount_vnd":543728782,"budget_vnd":500595557},{"month":"2024-12","bu_id":"CORP","account_id":"ACC032","amount_vnd":1106117019,"budget_vnd":1001191115},{"month":"2024-12","bu_id":"CORP","account_id":"ACC033","amount_vnd":6179671020,"budget_vnd":6257444472},{"month":"2024-12","bu_id":"CORP","account_id":"ACC034","amount_vnd":1393754979,"budget_vnd":1251488894},{"month":"2024-12","bu_id":"CORP","account_id":"ACC040","amount_vnd":3679491047,"budget_vnd":3688598847},{"month":"2024-12","bu_id":"CORP","account_id":"ACC041","amount_vnd":638623131,"budget_vnd":790414038},{"month":"2024-12","bu_id":"CORP","account_id":"ACC005","amount_vnd":1345571532,"budget_vnd":790414038},{"month":"2024-12","bu_id":"CORP","account_id":"ACC042","amount_vnd":9637363592,"budget_vnd":9830110863},{"month":"2025-01","bu_id":"BU01","account_id":"ACC001","amount_vnd":123741141404,"budget_vnd":121956120000},{"month":"2025-01","bu_id":"BU01","account_id":"ACC010","amount_vnd":82255775774,"budget_vnd":82930161600},{"month":"2025-01","bu_id":"BU01","account_id":"ACC020","amount_vnd":6161005594,"budget_vnd":5961702970},{"month":"2025-01","bu_id":"BU01","account_id":"ACC023","amount_vnd":2294387127,"budget_vnd":2167891989},{"month":"2025-01","bu_id":"BU01","account_id":"ACC025","amount_vnd":1681160307,"budget_vnd":1625918991},{"month":"2025-01","bu_id":"BU01","account_id":"ACC024","amount_vnd":1071289216,"budget_vnd":1083945994},{"month":"2025-01","bu_id":"BU02","account_id":"ACC001","amount_vnd":58768293058,"budget_vnd":58419539999},{"month":"2025-01","bu_id":"BU02","account_id":"ACC011","amount_vnd":22076374264,"budget_vnd":22199425199},{"month":"2025-01","bu_id":"BU02","account_id":"ACC020","amount_vnd":5125945607,"budget_vnd":5192328715},{"month":"2025-01","bu_id":"BU02","account_id":"ACC023","amount_vnd":1902252602,"budget_vnd":1888119532},{"month":"2025-01","bu_id":"BU02","account_id":"ACC025","amount_vnd":1324251946,"budget_vnd":1416089649},{"month":"2025-01","bu_id":"BU02","account_id":"ACC024","amount_vnd":905703951,"budget_vnd":944059766},{"month":"2025-01","bu_id":"BU03","account_id":"ACC003","amount_vnd":40632091794,"budget_vnd":43944950000},{"month":"2025-01","bu_id":"BU03","account_id":"ACC012","amount_vnd":10975431554,"budget_vnd":12304586000},{"month":"2025-01","bu_id":"BU03","account_id":"ACC020","amount_vnd":1510584856,"budget_vnd":1757622220},{"month":"2025-01","bu_id":"BU03","account_id":"ACC023","amount_vnd":600700252,"budget_vnd":639135352},{"month":"2025-01","bu_id":"BU03","account_id":"ACC025","amount_vnd":409431997,"budget_vnd":479351514},{"month":"2025-01","bu_id":"BU03","account_id":"ACC024","amount_vnd":292251461,"budget_vnd":319567676},{"month":"2025-01","bu_id":"BU04","account_id":"ACC002","amount_vnd":42534351326,"budget_vnd":43115800000},{"month":"2025-01","bu_id":"BU04","account_id":"ACC013","amount_vnd":10235424692,"budget_vnd":10778950000},{"month":"2025-01","bu_id":"BU04","account_id":"ACC020","amount_vnd":3968676240,"budget_vnd":4311148842},{"month":"2025-01","bu_id":"BU04","account_id":"ACC023","amount_vnd":1521535444,"budget_vnd":1567690488},{"month":"2025-01","bu_id":"BU04","account_id":"ACC025","amount_vnd":1168134633,"budget_vnd":1175767866},{"month":"2025-01","bu_id":"BU04","account_id":"ACC024","amount_vnd":753246339,"budget_vnd":783845244},{"month":"2025-01","bu_id":"CORP","account_id":"ACC020","amount_vnd":22379269041,"budget_vnd":20191366696},{"month":"2025-01","bu_id":"CORP","account_id":"ACC021","amount_vnd":3237300386,"budget_vnd":3028705004},{"month":"2025-01","bu_id":"CORP","account_id":"ACC022","amount_vnd":1039669218,"budget_vnd":1009568334},{"month":"2025-01","bu_id":"CORP","account_id":"ACC023","amount_vnd":3925677741,"budget_vnd":3785881255},{"month":"2025-01","bu_id":"CORP","account_id":"ACC024","amount_vnd":1164307306,"budget_vnd":1009568334},{"month":"2025-01","bu_id":"CORP","account_id":"ACC025","amount_vnd":5087138726,"budget_vnd":5047841674},{"month":"2025-01","bu_id":"CORP","account_id":"ACC026","amount_vnd":1351758710,"budget_vnd":1261960418},{"month":"2025-01","bu_id":"CORP","account_id":"ACC027","amount_vnd":5174767702,"budget_vnd":4543057506},{"month":"2025-01","bu_id":"CORP","account_id":"ACC028","amount_vnd":2672123986,"budget_vnd":2523920837},{"month":"2025-01","bu_id":"CORP","account_id":"ACC029","amount_vnd":2299008565,"budget_vnd":2019136669},{"month":"2025-01","bu_id":"CORP","account_id":"ACC030","amount_vnd":1776207494,"budget_vnd":1514352502},{"month":"2025-01","bu_id":"CORP","account_id":"ACC031","amount_vnd":545823743,"budget_vnd":504784167},{"month":"2025-01","bu_id":"CORP","account_id":"ACC032","amount_vnd":1177888897,"budget_vnd":1009568334},{"month":"2025-01","bu_id":"CORP","account_id":"ACC033","amount_vnd":6504594189,"budget_vnd":6309802092},{"month":"2025-01","bu_id":"CORP","account_id":"ACC034","amount_vnd":1331415363,"budget_vnd":1261960418},{"month":"2025-01","bu_id":"CORP","account_id":"ACC040","amount_vnd":4179181777,"budget_vnd":3719462286},{"month":"2025-01","bu_id":"CORP","account_id":"ACC041","amount_vnd":754434543,"budget_vnd":797027632},{"month":"2025-01","bu_id":"CORP","account_id":"ACC005","amount_vnd":938764343,"budget_vnd":797027632},{"month":"2025-01","bu_id":"CORP","account_id":"ACC042","amount_vnd":9457875953,"budget_vnd":9647033472},{"month":"2025-02","bu_id":"BU01","account_id":"ACC001","amount_vnd":142548257858,"budget_vnd":133951499999},{"month":"2025-02","bu_id":"BU01","account_id":"ACC010","amount_vnd":98775959384,"budget_vnd":91087019999},{"month":"2025-02","bu_id":"BU01","account_id":"ACC020","amount_vnd":7337183513,"budget_vnd":6548085125},{"month":"2025-02","bu_id":"BU01","account_id":"ACC023","amount_vnd":2418057139,"budget_vnd":2381121863},{"month":"2025-02","bu_id":"BU01","account_id":"ACC025","amount_vnd":1797210339,"budget_vnd":1785841397},{"month":"2025-02","bu_id":"BU01","account_id":"ACC024","amount_vnd":1283694727,"budget_vnd":1190560931},{"month":"2025-02","bu_id":"BU02","account_id":"ACC001","amount_vnd":63051192430,"budget_vnd":63963000000},{"month":"2025-02","bu_id":"BU02","account_id":"ACC011","amount_vnd":25034586440,"budget_vnd":24305940000},{"month":"2025-02","bu_id":"BU02","account_id":"ACC020","amount_vnd":5943562710,"budget_vnd":5685031440},{"month":"2025-02","bu_id":"BU02","account_id":"ACC023","amount_vnd":2112627939,"budget_vnd":2067284160},{"month":"2025-02","bu_id":"BU02","account_id":"ACC025","amount_vnd":1475752896,"budget_vnd":1550463120},{"month":"2025-02","bu_id":"BU02","account_id":"ACC024","amount_vnd":1074639122,"budget_vnd":1033642080},{"month":"2025-02","bu_id":"BU03","account_id":"ACC003","amount_vnd":42737882056,"budget_vnd":47991562500},{"month":"2025-02","bu_id":"BU03","account_id":"ACC012","amount_vnd":12153948569,"budget_vnd":13437637500},{"month":"2025-02","bu_id":"BU03","account_id":"ACC020","amount_vnd":1795700170,"budget_vnd":1919470533},{"month":"2025-02","bu_id":"BU03","account_id":"ACC023","amount_vnd":599370797,"budget_vnd":697989285},{"month":"2025-02","bu_id":"BU03","account_id":"ACC025","amount_vnd":425856248,"budget_vnd":523491963},{"month":"2025-02","bu_id":"BU03","account_id":"ACC024","amount_vnd":313516736,"budget_vnd":348994642},{"month":"2025-02","bu_id":"BU04","account_id":"ACC002","amount_vnd":48683853215,"budget_vnd":47766250000},{"month":"2025-02","bu_id":"BU04","account_id":"ACC013","amount_vnd":12731765003,"budget_vnd":11941562500},{"month":"2025-02","bu_id":"BU04","account_id":"ACC020","amount_vnd":4930307003,"budget_vnd":4776147337},{"month":"2025-02","bu_id":"BU04","account_id":"ACC023","amount_vnd":1735185197,"budget_vnd":1736780850},{"month":"2025-02","bu_id":"BU04","account_id":"ACC025","amount_vnd":1317394640,"budget_vnd":1302585637},{"month":"2025-02","bu_id":"BU04","account_id":"ACC024","amount_vnd":817894726,"budget_vnd":868390425},{"month":"2025-02","bu_id":"CORP","account_id":"ACC020","amount_vnd":23665773500,"budget_vnd":22573610102},{"month":"2025-02","bu_id":"CORP","account_id":"ACC021","amount_vnd":3614566258,"budget_vnd":3386041515},{"month":"2025-02","bu_id":"CORP","account_id":"ACC022","amount_vnd":1130967761,"budget_vnd":1128680505},{"month":"2025-02","bu_id":"CORP","account_id":"ACC023","amount_vnd":4457826727,"budget_vnd":4232551894},{"month":"2025-02","bu_id":"CORP","account_id":"ACC024","amount_vnd":1142997542,"budget_vnd":1128680505},{"month":"2025-02","bu_id":"CORP","account_id":"ACC025","amount_vnd":5357283112,"budget_vnd":5643402525},{"month":"2025-02","bu_id":"CORP","account_id":"ACC026","amount_vnd":1374116117,"budget_vnd":1410850631},{"month":"2025-02","bu_id":"CORP","account_id":"ACC027","amount_vnd":5398273961,"budget_vnd":5079062273},{"month":"2025-02","bu_id":"CORP","account_id":"ACC028","amount_vnd":3063285693,"budget_vnd":2821701262},{"month":"2025-02","bu_id":"CORP","account_id":"ACC029","amount_vnd":2109318251,"budget_vnd":2257361010},{"month":"2025-02","bu_id":"CORP","account_id":"ACC030","amount_vnd":1860173959,"budget_vnd":1693020757},{"month":"2025-02","bu_id":"CORP","account_id":"ACC031","amount_vnd":618919834,"budget_vnd":564340252},{"month":"2025-02","bu_id":"CORP","account_id":"ACC032","amount_vnd":1288162201,"budget_vnd":1128680505},{"month":"2025-02","bu_id":"CORP","account_id":"ACC033","amount_vnd":7681987870,"budget_vnd":7054253157},{"month":"2025-02","bu_id":"CORP","account_id":"ACC034","amount_vnd":1365267657,"budget_vnd":1410850631},{"month":"2025-02","bu_id":"CORP","account_id":"ACC040","amount_vnd":4084441759,"budget_vnd":4158296597},{"month":"2025-02","bu_id":"CORP","account_id":"ACC041","amount_vnd":854930144,"budget_vnd":891063556},{"month":"2025-02","bu_id":"CORP","account_id":"ACC005","amount_vnd":1476555187,"budget_vnd":891063556},{"month":"2025-02","bu_id":"CORP","account_id":"ACC042","amount_vnd":9413019078,"budget_vnd":9601279459},{"month":"2025-03","bu_id":"BU01","account_id":"ACC001","amount_vnd":97263202401,"budget_vnd":95280768000},{"month":"2025-03","bu_id":"BU01","account_id":"ACC010","amount_vnd":64951032218,"budget_vnd":64790922239},{"month":"2025-03","bu_id":"BU01","account_id":"ACC020","amount_vnd":4919811533,"budget_vnd":4657705062},{"month":"2025-03","bu_id":"BU01","account_id":"ACC023","amount_vnd":1773743276,"budget_vnd":1693710931},{"month":"2025-03","bu_id":"BU01","account_id":"ACC025","amount_vnd":1316464474,"budget_vnd":1270283198},{"month":"2025-03","bu_id":"BU01","account_id":"ACC024","amount_vnd":834210510,"budget_vnd":846855465},{"month":"2025-03","bu_id":"BU02","account_id":"ACC001","amount_vnd":48142013082,"budget_vnd":45356256000},{"month":"2025-03","bu_id":"BU02","account_id":"ACC011","amount_vnd":18185391616,"budget_vnd":17235377280},{"month":"2025-03","bu_id":"BU02","account_id":"ACC020","amount_vnd":4414761330,"budget_vnd":4031264033},{"month":"2025-03","bu_id":"BU02","account_id":"ACC023","amount_vnd":1528320902,"budget_vnd":1465914193},{"month":"2025-03","bu_id":"BU02","account_id":"ACC025","amount_vnd":1158098336,"budget_vnd":1099435645},{"month":"2025-03","bu_id":"BU02","account_id":"ACC024","amount_vnd":801962709,"budget_vnd":732957096},{"month":"2025-03","bu_id":"BU03","account_id":"ACC003","amount_vnd":29913689018,"budget_vnd":33944680000},{"month":"2025-03","bu_id":"BU03","account_id":"ACC012","amount_vnd":8195786606,"budget_vnd":9504510400},{"month":"2025-03","bu_id":"BU03","account_id":"ACC020","amount_vnd":1219848061,"budget_vnd":1357651421},{"month":"2025-03","bu_id":"BU03","account_id":"ACC023","amount_vnd":454610111,"budget_vnd":493691425},{"month":"2025-03","bu_id":"BU03","account_id":"ACC025","amount_vnd":340209787,"budget_vnd":370268569},{"month":"2025-03","bu_id":"BU03","account_id":"ACC024","amount_vnd":201879015,"budget_vnd":246845712},{"month":"2025-03","bu_id":"BU04","account_id":"ACC002","amount_vnd":30870114683,"budget_vnd":34261920000},{"month":"2025-03","bu_id":"BU04","account_id":"ACC013","amount_vnd":7491532479,"budget_vnd":8565480000},{"month":"2025-03","bu_id":"BU04","account_id":"ACC020","amount_vnd":2851181544,"budget_vnd":3425849380},{"month":"2025-03","bu_id":"BU04","account_id":"ACC023","amount_vnd":1162263818,"budget_vnd":1245763411},{"month":"2025-03","bu_id":"BU04","account_id":"ACC025","amount_vnd":880573985,"budget_vnd":934322558},{"month":"2025-03","bu_id":"BU04","account_id":"ACC024","amount_vnd":520314523,"budget_vnd":622881705},{"month":"2025-03","bu_id":"CORP","account_id":"ACC020","amount_vnd":14578448367,"budget_vnd":15670365457},{"month":"2025-03","bu_id":"CORP","account_id":"ACC021","amount_vnd":2238273785,"budget_vnd":2350554818},{"month":"2025-03","bu_id":"CORP","account_id":"ACC022","amount_vnd":923285606,"budget_vnd":783518272},{"month":"2025-03","bu_id":"CORP","account_id":"ACC023","amount_vnd":2894196697,"budget_vnd":2938193523},{"month":"2025-03","bu_id":"CORP","account_id":"ACC024","amount_vnd":890375987,"budget_vnd":783518272},{"month":"2025-03","bu_id":"CORP","account_id":"ACC025","amount_vnd":4218475720,"budget_vnd":3917591364},{"month":"2025-03","bu_id":"CORP","account_id":"ACC026","amount_vnd":1034527185,"budget_vnd":979397841},{"month":"2025-03","bu_id":"CORP","account_id":"ACC027","amount_vnd":3437334354,"budget_vnd":3525832228},{"month":"2025-03","bu_id":"CORP","account_id":"ACC028","amount_vnd":1913798808,"budget_vnd":1958795682},{"month":"2025-03","bu_id":"CORP","account_id":"ACC029","amount_vnd":1572308202,"budget_vnd":1567036545},{"month":"2025-03","bu_id":"CORP","account_id":"ACC030","amount_vnd":1350408569,"budget_vnd":1175277409},{"month":"2025-03","bu_id":"CORP","account_id":"ACC031","amount_vnd":397806156,"budget_vnd":391759136},{"month":"2025-03","bu_id":"CORP","account_id":"ACC032","amount_vnd":877338240,"budget_vnd":783518272},{"month":"2025-03","bu_id":"CORP","account_id":"ACC033","amount_vnd":4882841428,"budget_vnd":4896989205},{"month":"2025-03","bu_id":"CORP","account_id":"ACC034","amount_vnd":926381150,"budget_vnd":979397841},{"month":"2025-03","bu_id":"CORP","account_id":"ACC040","amount_vnd":3281050809,"budget_vnd":2886646268},{"month":"2025-03","bu_id":"CORP","account_id":"ACC041","amount_vnd":622560188,"budget_vnd":618567057},{"month":"2025-03","bu_id":"CORP","account_id":"ACC005","amount_vnd":921735217,"budget_vnd":618567057},{"month":"2025-03","bu_id":"CORP","account_id":"ACC042","amount_vnd":7822893338,"budget_vnd":7979351204}],"fact_cash_flow":[{"month":"2024-01","category":"Hoạt động kinh doanh","subcategory":"Lợi nhuận ròng","amount_vnd":38737080174},{"month":"2024-01","category":"Hoạt động kinh doanh","subcategory":"Cộng khấu hao","amount_vnd":5273651515},{"month":"2024-01","category":"Hoạt động kinh doanh","subcategory":"Thay đổi VLĐ","amount_vnd":-2989045046},{"month":"2024-01","category":"Hoạt động kinh doanh","subcategory":"Thay đổi phải thu","amount_vnd":-3917931395},{"month":"2024-01","category":"Hoạt động tài chính","subcategory":"Vay mới","amount_vnd":36628661954},{"month":"2024-01","category":"Hoạt động tài chính","subcategory":"Trả nợ gốc","amount_vnd":-7534628734},{"month":"2024-02","category":"Hoạt động kinh doanh","subcategory":"Lợi nhuận ròng","amount_vnd":37886840249},{"month":"2024-02","category":"Hoạt động kinh doanh","subcategory":"Cộng khấu hao","amount_vnd":5850138049},{"month":"2024-02","category":"Hoạt động kinh doanh","subcategory":"Thay đổi VLĐ","amount_vnd":2780178624},{"month":"2024-02","category":"Hoạt động kinh doanh","subcategory":"Thay đổi phải thu","amount_vnd":-724164299},{"month":"2024-02","category":"Hoạt động tài chính","subcategory":"Trả nợ gốc","amount_vnd":-5889581564},{"month":"2024-03","category":"Hoạt động kinh doanh","subcategory":"Lợi nhuận ròng","amount_vnd":31176377689},{"month":"2024-03","category":"Hoạt động kinh doanh","subcategory":"Cộng khấu hao","amount_vnd":4799318534},{"month":"2024-03","category":"Hoạt động kinh doanh","subcategory":"Thay đổi VLĐ","amount_vnd":-5139638358},{"month":"2024-03","category":"Hoạt động kinh doanh","subcategory":"Thay đổi phải thu","amount_vnd":-2718962560},{"month":"2024-03","category":"Hoạt động đầu tư","subcategory":"Mua TSCĐ","amount_vnd":-7398910862},{"month":"2024-03","category":"Hoạt động đầu tư","subcategory":"Đầu tư tài chính","amount_vnd":-7473174987},{"month":"2024-03","category":"Hoạt động tài chính","subcategory":"Vay mới","amount_vnd":33850948539},{"month":"2024-03","category":"Hoạt động tài chính","subcategory":"Trả nợ gốc","amount_vnd":-5825287809},{"month":"2024-04","category":"Hoạt động kinh doanh","subcategory":"Lợi nhuận ròng","amount_vnd":35402269021},{"month":"2024-04","category":"Hoạt động kinh doanh","subcategory":"Cộng khấu hao","amount_vnd":4763997623},{"month":"2024-04","category":"Hoạt động kinh doanh","subcategory":"Thay đổi VLĐ","amount_vnd":192082193},{"month":"2024-04","category":"Hoạt động kinh doanh","subcategory":"Thay đổi phải thu","amount_vnd":-3876649738},{"month":"2024-04","category":"Hoạt động đầu tư","subcategory":"Mua TSCĐ","amount_vnd":-11685221008},{"month":"2024-04","category":"Hoạt động đầu tư","subcategory":"Đầu tư tài chính","amount_vnd":-6942572551},{"month":"2024-04","category":"Hoạt động tài chính","subcategory":"Vay mới","amount_vnd":31412350291},{"month":"2024-04","category":"Hoạt động tài chính","subcategory":"Trả nợ gốc","amount_vnd":-5605165343},{"month":"2024-04","category":"Hoạt động tài chính","subcategory":"Cổ tức đã trả","amount_vnd":-10620680706},{"month":"2024-05","category":"Hoạt động kinh doanh","subcategory":"Lợi nhuận ròng","amount_vnd":33798301085},{"month":"2024-05","category":"Hoạt động kinh doanh","subcategory":"Cộng khấu hao","amount_vnd":5229170350},{"month":"2024-05","category":"Hoạt động kinh doanh","subcategory":"Thay đổi VLĐ","amount_vnd":1551813764},{"month":"2024-05","category":"Hoạt động kinh doanh","subcategory":"Thay đổi phải thu","amount_vnd":-4250985445},{"month":"2024-05","category":"Hoạt động đầu tư","subcategory":"Đầu tư tài chính","amount_vnd":-3921554227},{"month":"2024-05","category":"Hoạt động tài chính","subcategory":"Vay mới","amount_vnd":24434096197},{"month":"2024-05","category":"Hoạt động tài chính","subcategory":"Trả nợ gốc","amount_vnd":-7453729147},{"month":"2024-06","category":"Hoạt động kinh doanh","subcategory":"Lợi nhuận ròng","amount_vnd":36867292283},{"month":"2024-06","category":"Hoạt động kinh doanh","subcategory":"Cộng khấu hao","amount_vnd":5234899755},{"month":"2024-06","category":"Hoạt động kinh doanh","subcategory":"Thay đổi VLĐ","amount_vnd":-6188339906},{"month":"2024-06","category":"Hoạt động kinh doanh","subcategory":"Thay đổi phải thu","amount_vnd":-1900687030},{"month":"2024-06","category":"Hoạt động đầu tư","subcategory":"Mua TSCĐ","amount_vnd":-14191467543},{"month":"2024-06","category":"Hoạt động tài chính","subcategory":"Trả nợ gốc","amount_vnd":-4444130193},{"month":"2024-07","category":"Hoạt động kinh doanh","subcategory":"Lợi nhuận ròng","amount_vnd":32570681868},{"month":"2024-07","category":"Hoạt động kinh doanh","subcategory":"Cộng khấu hao","amount_vnd":5005629298},{"month":"2024-07","category":"Hoạt động kinh doanh","subcategory":"Thay đổi VLĐ","amount_vnd":-6242960243},{"month":"2024-07","category":"Hoạt động kinh doanh","subcategory":"Thay đổi phải thu","amount_vnd":424549531},{"month":"2024-07","category":"Hoạt động tài chính","subcategory":"Trả nợ gốc","amount_vnd":-7661181511},{"month":"2024-08","category":"Hoạt động kinh doanh","subcategory":"Lợi nhuận ròng","amount_vnd":38708702531},{"month":"2024-08","category":"Hoạt động kinh doanh","subcategory":"Cộng khấu hao","amount_vnd":5452588969},{"month":"2024-08","category":"Hoạt động kinh doanh","subcategory":"Thay đổi VLĐ","amount_vnd":1123440053},{"month":"2024-08","category":"Hoạt động kinh doanh","subcategory":"Thay đổi phải thu","amount_vnd":-294449190},{"month":"2024-08","category":"Hoạt động đầu tư","subcategory":"Mua TSCĐ","amount_vnd":-15696058698},{"month":"2024-08","category":"Hoạt động tài chính","subcategory":"Vay mới","amount_vnd":22535642989},{"month":"2024-08","category":"Hoạt động tài chính","subcategory":"Trả nợ gốc","amount_vnd":-4975000058},{"month":"2024-09","category":"Hoạt động kinh doanh","subcategory":"Lợi nhuận ròng","amount_vnd":35882535507},{"month":"2024-09","category":"Hoạt động kinh doanh","subcategory":"Cộng khấu hao","amount_vnd":4609850699},{"month":"2024-09","category":"Hoạt động kinh doanh","subcategory":"Thay đổi VLĐ","amount_vnd":-3595278084},{"month":"2024-09","category":"Hoạt động kinh doanh","subcategory":"Thay đổi phải thu","amount_vnd":-5052009144},{"month":"2024-09","category":"Hoạt động đầu tư","subcategory":"Mua TSCĐ","amount_vnd":-6393262436},{"month":"2024-09","category":"Hoạt động tài chính","subcategory":"Trả nợ gốc","amount_vnd":-7981720644},{"month":"2024-10","category":"Hoạt động kinh doanh","subcategory":"Lợi nhuận ròng","amount_vnd":39165498247},{"month":"2024-10","category":"Hoạt động kinh doanh","subcategory":"Cộng khấu hao","amount_vnd":6219653267},{"month":"2024-10","category":"Hoạt động kinh doanh","subcategory":"Thay đổi VLĐ","amount_vnd":4337716844},{"month":"2024-10","category":"Hoạt động kinh doanh","subcategory":"Thay đổi phải thu","amount_vnd":-6008119748},{"month":"2024-10","category":"Hoạt động đầu tư","subcategory":"Mua TSCĐ","amount_vnd":-17235839418},{"month":"2024-10","category":"Hoạt động đầu tư","subcategory":"Đầu tư tài chính","amount_vnd":-8692894488},{"month":"2024-10","category":"Hoạt động tài chính","subcategory":"Trả nợ gốc","amount_vnd":-6433136341},{"month":"2024-10","category":"Hoạt động tài chính","subcategory":"Cổ tức đã trả","amount_vnd":-11749649474},{"month":"2024-11","category":"Hoạt động kinh doanh","subcategory":"Lợi nhuận ròng","amount_vnd":45775159107},{"month":"2024-11","category":"Hoạt động kinh doanh","subcategory":"Cộng khấu hao","amount_vnd":5847589415},{"month":"2024-11","category":"Hoạt động kinh doanh","subcategory":"Thay đổi VLĐ","amount_vnd":-4789810602},{"month":"2024-11","category":"Hoạt động kinh doanh","subcategory":"Thay đổi phải thu","amount_vnd":-7218271156},{"month":"2024-11","category":"Hoạt động đầu tư","subcategory":"Mua TSCĐ","amount_vnd":-12764636324},{"month":"2024-11","category":"Hoạt động tài chính","subcategory":"Trả nợ gốc","amount_vnd":-7844291235},{"month":"2024-12","category":"Hoạt động kinh doanh","subcategory":"Lợi nhuận ròng","amount_vnd":44729125392},{"month":"2024-12","category":"Hoạt động kinh doanh","subcategory":"Cộng khấu hao","amount_vnd":6179671020},{"month":"2024-12","category":"Hoạt động kinh doanh","subcategory":"Thay đổi VLĐ","amount_vnd":-845366787},{"month":"2024-12","category":"Hoạt động kinh doanh","subcategory":"Thay đổi phải thu","amount_vnd":-2578327482},{"month":"2024-12","category":"Hoạt động đầu tư","subcategory":"Mua TSCĐ","amount_vnd":-19009786621},{"month":"2024-12","category":"Hoạt động tài chính","subcategory":"Vay mới","amount_vnd":14146166140},{"month":"2024-12","category":"Hoạt động tài chính","subcategory":"Trả nợ gốc","amount_vnd":-7846454798},{"month":"2025-01","category":"Hoạt động kinh doanh","subcategory":"Lợi nhuận ròng","amount_vnd":44336098004},{"month":"2025-01","category":"Hoạt động kinh doanh","subcategory":"Cộng khấu hao","amount_vnd":6504594189},{"month":"2025-01","category":"Hoạt động kinh doanh","subcategory":"Thay đổi VLĐ","amount_vnd":-9806349398},{"month":"2025-01","category":"Hoạt động kinh doanh","subcategory":"Thay đổi phải thu","amount_vnd":-1628593788},{"month":"2025-01","category":"Hoạt động đầu tư","subcategory":"Mua TSCĐ","amount_vnd":-9906205188},{"month":"2025-01","category":"Hoạt động tài chính","subcategory":"Vay mới","amount_vnd":49996972320},{"month":"2025-01","category":"Hoạt động tài chính","subcategory":"Trả nợ gốc","amount_vnd":-10598505007},{"month":"2025-02","category":"Hoạt động kinh doanh","subcategory":"Lợi nhuận ròng","amount_vnd":45334064182},{"month":"2025-02","category":"Hoạt động kinh doanh","subcategory":"Cộng khấu hao","amount_vnd":7681987870},{"month":"2025-02","category":"Hoạt động kinh doanh","subcategory":"Thay đổi VLĐ","amount_vnd":-2285492991},{"month":"2025-02","category":"Hoạt động kinh doanh","subcategory":"Thay đổi phải thu","amount_vnd":-5985254480},{"month":"2025-02","category":"Hoạt động đầu tư","subcategory":"Đầu tư tài chính","amount_vnd":-7051398499},{"month":"2025-02","category":"Hoạt động tài chính","subcategory":"Vay mới","amount_vnd":16323906122},{"month":"2025-02","category":"Hoạt động tài chính","subcategory":"Trả nợ gốc","amount_vnd":-7456304705},{"month":"2025-03","category":"Hoạt động kinh doanh","subcategory":"Lợi nhuận ròng","amount_vnd":36174414783},{"month":"2025-03","category":"Hoạt động kinh doanh","subcategory":"Cộng khấu hao","amount_vnd":4882841428},{"month":"2025-03","category":"Hoạt động kinh doanh","subcategory":"Thay đổi VLĐ","amount_vnd":-508085558},{"month":"2025-03","category":"Hoạt động kinh doanh","subcategory":"Thay đổi phải thu","amount_vnd":-736888331},{"month":"2025-03","category":"Hoạt động tài chính","subcategory":"Trả nợ gốc","amount_vnd":-7746296907}],"fact_balance_sheet":[{"month":"2024-01","category":"Tài sản ngắn hạn","item":"Tiền & tương đương tiền","amount_vnd":216197788468},{"month":"2024-01","category":"Tài sản ngắn hạn","item":"Phải thu khách hàng","amount_vnd":354059982618},{"month":"2024-01","category":"Tài sản ngắn hạn","item":"Hàng tồn kho","amount_vnd":186394291269},{"month":"2024-01","category":"Tài sản ngắn hạn","item":"TS ngắn hạn khác","amount_vnd":33973376296},{"month":"2024-01","category":"Tài sản dài hạn","item":"Tài sản cố định (net)","amount_vnd":450000000000},{"month":"2024-01","category":"Tài sản dài hạn","item":"Tài sản vô hình","amount_vnd":80000000000},{"month":"2024-01","category":"Tài sản dài hạn","item":"Đầu tư dài hạn","amount_vnd":120000000000},{"month":"2024-01","category":"Nợ ngắn hạn","item":"Phải trả nhà cung cấp","amount_vnd":241907909848},{"month":"2024-01","category":"Nợ ngắn hạn","item":"Vay ngắn hạn","amount_vnd":124280414340},{"month":"2024-01","category":"Nợ ngắn hạn","item":"Nợ ngắn hạn khác","amount_vnd":45297835062},{"month":"2024-01","category":"Nợ dài hạn","item":"Vay dài hạn","amount_vnd":321163041881},{"month":"2024-01","category":"Nợ dài hạn","item":"Nợ dài hạn khác","amount_vnd":57625017546},{"month":"2024-01","category":"Vốn chủ sở hữu","item":"Vốn chủ sở hữu","amount_vnd":650351219974},{"month":"2024-02","category":"Tài sản ngắn hạn","item":"Tiền & tương đương tiền","amount_vnd":256101199527},{"month":"2024-02","category":"Tài sản ngắn hạn","item":"Phải thu khách hàng","amount_vnd":353034320627},{"month":"2024-02","category":"Tài sản ngắn hạn","item":"Hàng tồn kho","amount_vnd":186827452407},{"month":"2024-02","category":"Tài sản ngắn hạn","item":"TS ngắn hạn khác","amount_vnd":35431063526},{"month":"2024-02","category":"Tài sản dài hạn","item":"Tài sản cố định (net)","amount_vnd":453600000000},{"month":"2024-02","category":"Tài sản dài hạn","item":"Tài sản vô hình","amount_vnd":80320000000},{"month":"2024-02","category":"Tài sản dài hạn","item":"Đầu tư dài hạn","amount_vnd":120240000000},{"month":"2024-02","category":"Nợ ngắn hạn","item":"Phải trả nhà cung cấp","amount_vnd":237010319151},{"month":"2024-02","category":"Nợ ngắn hạn","item":"Vay ngắn hạn","amount_vnd":111456602692},{"month":"2024-02","category":"Nợ ngắn hạn","item":"Nợ ngắn hạn khác","amount_vnd":47241418035},{"month":"2024-02","category":"Nợ dài hạn","item":"Vay dài hạn","amount_vnd":328984266183},{"month":"2024-02","category":"Nợ dài hạn","item":"Nợ dài hạn khác","amount_vnd":59422161443},{"month":"2024-02","category":"Vốn chủ sở hữu","item":"Vốn chủ sở hữu","amount_vnd":701439268583},{"month":"2024-03","category":"Tài sản ngắn hạn","item":"Tiền & tương đương tiền","amount_vnd":297371869713},{"month":"2024-03","category":"Tài sản ngắn hạn","item":"Phải thu khách hàng","amount_vnd":257389097841},{"month":"2024-03","category":"Tài sản ngắn hạn","item":"Hàng tồn kho","amount_vnd":150636168453},{"month":"2024-03","category":"Tài sản ngắn hạn","item":"TS ngắn hạn khác","amount_vnd":25740290032},{"month":"2024-03","category":"Tài sản dài hạn","item":"Tài sản cố định (net)","amount_vnd":457200000000},{"month":"2024-03","category":"Tài sản dài hạn","item":"Tài sản vô hình","amount_vnd":80640000000},{"month":"2024-03","category":"Tài sản dài hạn","item":"Đầu tư dài hạn","amount_vnd":120480000000},{"month":"2024-03","category":"Nợ ngắn hạn","item":"Phải trả nhà cung cấp","amount_vnd":173865296823},{"month":"2024-03","category":"Nợ ngắn hạn","item":"Vay ngắn hạn","amount_vnd":104523559619},{"month":"2024-03","category":"Nợ ngắn hạn","item":"Nợ ngắn hạn khác","amount_vnd":34320386710},{"month":"2024-03","category":"Nợ dài hạn","item":"Vay dài hạn","amount_vnd":304081612408},{"month":"2024-03","category":"Nợ dài hạn","item":"Nợ dài hạn khác","amount_vnd":55578297041},{"month":"2024-03","category":"Vốn chủ sở hữu","item":"Vốn chủ sở hữu","amount_vnd":717088273438},{"month":"2024-04","category":"Tài sản ngắn hạn","item":"Tiền & tương đương tiền","amount_vnd":330412279495},{"month":"2024-04","category":"Tài sản ngắn hạn","item":"Phải thu khách hàng","amount_vnd":284656851509},{"month":"2024-04","category":"Tài sản ngắn hạn","item":"Hàng tồn kho","amount_vnd":168413536626},{"month":"2024-04","category":"Tài sản ngắn hạn","item":"TS ngắn hạn khác","amount_vnd":29061294633},{"month":"2024-04","category":"Tài sản dài hạn","item":"Tài sản cố định (net)","amount_vnd":460800000000},{"month":"2024-04","category":"Tài sản dài hạn","item":"Tài sản vô hình","amount_vnd":80960000000},{"month":"2024-04","category":"Tài sản dài hạn","item":"Đầu tư dài hạn","amount_vnd":120720000000},{"month":"2024-04","category":"Nợ ngắn hạn","item":"Phải trả nhà cung cấp","amount_vnd":189625411804},{"month":"2024-04","category":"Nợ ngắn hạn","item":"Vay ngắn hạn","amount_vnd":106716756167},{"month":"2024-04","category":"Nợ ngắn hạn","item":"Nợ ngắn hạn khác","amount_vnd":38748392845},{"month":"2024-04","category":"Nợ dài hạn","item":"Vay dài hạn","amount_vnd":328115988969},{"month":"2024-04","category":"Nợ dài hạn","item":"Nợ dài hạn khác","amount_vnd":59000958490},{"month":"2024-04","category":"Vốn chủ sở hữu","item":"Vốn chủ sở hữu","amount_vnd":752816453988},{"month":"2024-05","category":"Tài sản ngắn hạn","item":"Tiền & tương đương tiền","amount_vnd":379799392072},{"month":"2024-05","category":"Tài sản ngắn hạn","item":"Phải thu khách hàng","amount_vnd":306650332461},{"month":"2024-05","category":"Tài sản ngắn hạn","item":"Hàng tồn kho","amount_vnd":172750612748},{"month":"2024-05","category":"Tài sản ngắn hạn","item":"TS ngắn hạn khác","amount_vnd":29949479425},{"month":"2024-05","category":"Tài sản dài hạn","item":"Tài sản cố định (net)","amount_vnd":464400000000},{"month":"2024-05","category":"Tài sản dài hạn","item":"Tài sản vô hình","amount_vnd":81280000000},{"month":"2024-05","category":"Tài sản dài hạn","item":"Đầu tư dài hạn","amount_vnd":120960000000},{"month":"2024-05","category":"Nợ ngắn hạn","item":"Phải trả nhà cung cấp","amount_vnd":203836979593},{"month":"2024-05","category":"Nợ ngắn hạn","item":"Vay ngắn hạn","amount_vnd":132850687134},{"month":"2024-05","category":"Nợ ngắn hạn","item":"Nợ ngắn hạn khác","amount_vnd":39932639234},{"month":"2024-05","category":"Nợ dài hạn","item":"Vay dài hạn","amount_vnd":336739358055},{"month":"2024-05","category":"Nợ dài hạn","item":"Nợ dài hạn khác","amount_vnd":62231592668},{"month":"2024-05","category":"Vốn chủ sở hữu","item":"Vốn chủ sở hữu","amount_vnd":780198560022},{"month":"2024-06","category":"Tài sản ngắn hạn","item":"Tiền & tương đương tiền","amount_vnd":395176959438},{"month":"2024-06","category":"Tài sản ngắn hạn","item":"Phải thu khách hàng","amount_vnd":329314005144},{"month":"2024-06","category":"Tài sản ngắn hạn","item":"Hàng tồn kho","amount_vnd":182244833980},{"month":"2024-06","category":"Tài sản ngắn hạn","item":"TS ngắn hạn khác","amount_vnd":31370103525},{"month":"2024-06","category":"Tài sản dài hạn","item":"Tài sản cố định (net)","amount_vnd":468000000000},{"month":"2024-06","category":"Tài sản dài hạn","item":"Tài sản vô hình","amount_vnd":81600000000},{"month":"2024-06","category":"Tài sản dài hạn","item":"Đầu tư dài hạn","amount_vnd":121200000000},{"month":"2024-06","category":"Nợ ngắn hạn","item":"Phải trả nhà cung cấp","amount_vnd":225373252694},{"month":"2024-06","category":"Nợ ngắn hạn","item":"Vay ngắn hạn","amount_vnd":124186241481},{"month":"2024-06","category":"Nợ ngắn hạn","item":"Nợ ngắn hạn khác","amount_vnd":41826804700},{"month":"2024-06","category":"Nợ dài hạn","item":"Vay dài hạn","amount_vnd":350083313539},{"month":"2024-06","category":"Nợ dài hạn","item":"Nợ dài hạn khác","amount_vnd":64356236083},{"month":"2024-06","category":"Vốn chủ sở hữu","item":"Vốn chủ sở hữu","amount_vnd":803080053590},{"month":"2024-07","category":"Tài sản ngắn hạn","item":"Tiền & tương đương tiền","amount_vnd":419273678381},{"month":"2024-07","category":"Tài sản ngắn hạn","item":"Phải thu khách hàng","amount_vnd":306916313909},{"month":"2024-07","category":"Tài sản ngắn hạn","item":"Hàng tồn kho","amount_vnd":155893755643},{"month":"2024-07","category":"Tài sản ngắn hạn","item":"TS ngắn hạn khác","amount_vnd":31584242382},{"month":"2024-07","category":"Tài sản dài hạn","item":"Tài sản cố định (net)","amount_vnd":471600000000},{"month":"2024-07","category":"Tài sản dài hạn","item":"Tài sản vô hình","amount_vnd":81920000000},{"month":"2024-07","category":"Tài sản dài hạn","item":"Đầu tư dài hạn","amount_vnd":121440000000},{"month":"2024-07","category":"Nợ ngắn hạn","item":"Phải trả nhà cung cấp","amount_vnd":202103373771},{"month":"2024-07","category":"Nợ ngắn hạn","item":"Vay ngắn hạn","amount_vnd":138924138489},{"month":"2024-07","category":"Nợ ngắn hạn","item":"Nợ ngắn hạn khác","amount_vnd":42112323176},{"month":"2024-07","category":"Nợ dài hạn","item":"Vay dài hạn","amount_vnd":366010344067},{"month":"2024-07","category":"Nợ dài hạn","item":"Nợ dài hạn khác","amount_vnd":63545119612},{"month":"2024-07","category":"Vốn chủ sở hữu","item":"Vốn chủ sở hữu","amount_vnd":775932691200},{"month":"2024-08","category":"Tài sản ngắn hạn","item":"Tiền & tương đương tiền","amount_vnd":466128544977},{"month":"2024-08","category":"Tài sản ngắn hạn","item":"Phải thu khách hàng","amount_vnd":319328925643},{"month":"2024-08","category":"Tài sản ngắn hạn","item":"Hàng tồn kho","amount_vnd":163052937591},{"month":"2024-08","category":"Tài sản ngắn hạn","item":"TS ngắn hạn khác","amount_vnd":31571089251},{"month":"2024-08","category":"Tài sản dài hạn","item":"Tài sản cố định (net)","amount_vnd":475200000000},{"month":"2024-08","category":"Tài sản dài hạn","item":"Tài sản vô hình","amount_vnd":82240000000},{"month":"2024-08","category":"Tài sản dài hạn","item":"Đầu tư dài hạn","amount_vnd":121680000000},{"month":"2024-08","category":"Nợ ngắn hạn","item":"Phải trả nhà cung cấp","amount_vnd":228561425473},{"month":"2024-08","category":"Nợ ngắn hạn","item":"Vay ngắn hạn","amount_vnd":131307581070},{"month":"2024-08","category":"Nợ ngắn hạn","item":"Nợ ngắn hạn khác","amount_vnd":42094785668},{"month":"2024-08","category":"Nợ dài hạn","item":"Vay dài hạn","amount_vnd":379737439611},{"month":"2024-08","category":"Nợ dài hạn","item":"Nợ dài hạn khác","amount_vnd":66368059898},{"month":"2024-08","category":"Vốn chủ sở hữu","item":"Vốn chủ sở hữu","amount_vnd":811132205742},{"month":"2024-09","category":"Tài sản ngắn hạn","item":"Tiền & tương đương tiền","amount_vnd":483598660875},{"month":"2024-09","category":"Tài sản ngắn hạn","item":"Phải thu khách hàng","amount_vnd":301171632852},{"month":"2024-09","category":"Tài sản ngắn hạn","item":"Hàng tồn kho","amount_vnd":174189675436},{"month":"2024-09","category":"Tài sản ngắn hạn","item":"TS ngắn hạn khác","amount_vnd":30981232400},{"month":"2024-09","category":"Tài sản dài hạn","item":"Tài sản cố định (net)","amount_vnd":478800000000},{"month":"2024-09","category":"Tài sản dài hạn","item":"Tài sản vô hình","amount_vnd":82560000000},{"month":"2024-09","category":"Tài sản dài hạn","item":"Đầu tư dài hạn","amount_vnd":121920000000},{"month":"2024-09","category":"Nợ ngắn hạn","item":"Phải trả nhà cung cấp","amount_vnd":187286497716},{"month":"2024-09","category":"Nợ ngắn hạn","item":"Vay ngắn hạn","amount_vnd":143101286398},{"month":"2024-09","category":"Nợ ngắn hạn","item":"Nợ ngắn hạn khác","amount_vnd":41308309866},{"month":"2024-09","category":"Nợ dài hạn","item":"Vay dài hạn","amount_vnd":363420977056},{"month":"2024-09","category":"Nợ dài hạn","item":"Nợ dài hạn khác","amount_vnd":66928848062},{"month":"2024-09","category":"Vốn chủ sở hữu","item":"Vốn chủ sở hữu","amount_vnd":871175282465},{"month":"2024-10","category":"Tài sản ngắn hạn","item":"Tiền & tương đương tiền","amount_vnd":483201889764},{"month":"2024-10","category":"Tài sản ngắn hạn","item":"Phải thu khách hàng","amount_vnd":339695739691},{"month":"2024-10","category":"Tài sản ngắn hạn","item":"Hàng tồn kho","amount_vnd":166876333071},{"month":"2024-10","category":"Tài sản ngắn hạn","item":"TS ngắn hạn khác","amount_vnd":33629529529},{"month":"2024-10","category":"Tài sản dài hạn","item":"Tài sản cố định (net)","amount_vnd":482400000000},{"month":"2024-10","category":"Tài sản dài hạn","item":"Tài sản vô hình","amount_vnd":82880000000},{"month":"2024-10","category":"Tài sản dài hạn","item":"Đầu tư dài hạn","amount_vnd":122160000000},{"month":"2024-10","category":"Nợ ngắn hạn","item":"Phải trả nhà cung cấp","amount_vnd":202109988982},{"month":"2024-10","category":"Nợ ngắn hạn","item":"Vay ngắn hạn","amount_vnd":150448055299},{"month":"2024-10","category":"Nợ ngắn hạn","item":"Nợ ngắn hạn khác","amount_vnd":44839372705},{"month":"2024-10","category":"Nợ dài hạn","item":"Vay dài hạn","amount_vnd":375215653748},{"month":"2024-10","category":"Nợ dài hạn","item":"Nợ dài hạn khác","amount_vnd":68433739682},{"month":"2024-10","category":"Vốn chủ sở hữu","item":"Vốn chủ sở hữu","amount_vnd":869796681639},{"month":"2024-11","category":"Tài sản ngắn hạn","item":"Tiền & tương đương tiền","amount_vnd":502207628969},{"month":"2024-11","category":"Tài sản ngắn hạn","item":"Phải thu khách hàng","amount_vnd":377801401933},{"month":"2024-11","category":"Tài sản ngắn hạn","item":"Hàng tồn kho","amount_vnd":212321944147},{"month":"2024-11","category":"Tài sản ngắn hạn","item":"TS ngắn hạn khác","amount_vnd":38728032496},{"month":"2024-11","category":"Tài sản dài hạn","item":"Tài sản cố định (net)","amount_vnd":486000000000},{"month":"2024-11","category":"Tài sản dài hạn","item":"Tài sản vô hình","amount_vnd":83200000000},{"month":"2024-11","category":"Tài sản dài hạn","item":"Đầu tư dài hạn","amount_vnd":122400000000},{"month":"2024-11","category":"Nợ ngắn hạn","item":"Phải trả nhà cung cấp","amount_vnd":273337026487},{"month":"2024-11","category":"Nợ ngắn hạn","item":"Vay ngắn hạn","amount_vnd":138731873118},{"month":"2024-11","category":"Nợ ngắn hạn","item":"Nợ ngắn hạn khác","amount_vnd":51637376662},{"month":"2024-11","category":"Nợ dài hạn","item":"Vay dài hạn","amount_vnd":415607047309},{"month":"2024-11","category":"Nợ dài hạn","item":"Nợ dài hạn khác","amount_vnd":72906360301},{"month":"2024-11","category":"Vốn chủ sở hữu","item":"Vốn chủ sở hữu","amount_vnd":870439323668},{"month":"2024-12","category":"Tài sản ngắn hạn","item":"Tiền & tương đương tiền","amount_vnd":536982655833},{"month":"2024-12","category":"Tài sản ngắn hạn","item":"Phải thu khách hàng","amount_vnd":393206854595},{"month":"2024-12","category":"Tài sản ngắn hạn","item":"Hàng tồn kho","amount_vnd":230313531675},{"month":"2024-12","category":"Tài sản ngắn hạn","item":"TS ngắn hạn khác","amount_vnd":39520701932},{"month":"2024-12","category":"Tài sản dài hạn","item":"Tài sản cố định (net)","amount_vnd":489600000000},{"month":"2024-12","category":"Tài sản dài hạn","item":"Tài sản vô hình","amount_vnd":83520000000},{"month":"2024-12","category":"Tài sản dài hạn","item":"Đầu tư dài hạn","amount_vnd":122640000000},{"month":"2024-12","category":"Nợ ngắn hạn","item":"Phải trả nhà cung cấp","amount_vnd":268560297424},{"month":"2024-12","category":"Nợ ngắn hạn","item":"Vay ngắn hạn","amount_vnd":154595613225},{"month":"2024-12","category":"Nợ ngắn hạn","item":"Nợ ngắn hạn khác","amount_vnd":52694269243},{"month":"2024-12","category":"Nợ dài hạn","item":"Vay dài hạn","amount_vnd":432818889672},{"month":"2024-12","category":"Nợ dài hạn","item":"Nợ dài hạn khác","amount_vnd":75831349761},{"month":"2024-12","category":"Vốn chủ sở hữu","item":"Vốn chủ sở hữu","amount_vnd":911283324710},{"month":"2025-01","category":"Tài sản ngắn hạn","item":"Tiền & tương đương tiền","amount_vnd":605880666965},{"month":"2025-01","category":"Tài sản ngắn hạn","item":"Phải thu khách hàng","amount_vnd":402014797869},{"month":"2025-01","category":"Tài sản ngắn hạn","item":"Hàng tồn kho","amount_vnd":214651245994},{"month":"2025-01","category":"Tài sản ngắn hạn","item":"TS ngắn hạn khác","amount_vnd":39851381637},{"month":"2025-01","category":"Tài sản dài hạn","item":"Tài sản cố định (net)","amount_vnd":493200000000},{"month":"2025-01","category":"Tài sản dài hạn","item":"Tài sản vô hình","amount_vnd":83840000000},{"month":"2025-01","category":"Tài sản dài hạn","item":"Đầu tư dài hạn","amount_vnd":122880000000},{"month":"2025-01","category":"Nợ ngắn hạn","item":"Phải trả nhà cung cấp","amount_vnd":262337888988},{"month":"2025-01","category":"Nợ ngắn hạn","item":"Vay ngắn hạn","amount_vnd":165660145534},{"month":"2025-01","category":"Nợ ngắn hạn","item":"Nợ ngắn hạn khác","amount_vnd":53135175516},{"month":"2025-01","category":"Nợ dài hạn","item":"Vay dài hạn","amount_vnd":452309371078},{"month":"2025-01","category":"Nợ dài hạn","item":"Nợ dài hạn khác","amount_vnd":78492723698},{"month":"2025-01","category":"Vốn chủ sở hữu","item":"Vốn chủ sở hữu","amount_vnd":950382787651},{"month":"2025-02","category":"Tài sản ngắn hạn","item":"Tiền & tương đương tiền","amount_vnd":652442174464},{"month":"2025-02","category":"Tài sản ngắn hạn","item":"Phải thu khách hàng","amount_vnd":462241938991},{"month":"2025-02","category":"Tài sản ngắn hạn","item":"Hàng tồn kho","amount_vnd":257660666696},{"month":"2025-02","category":"Tài sản ngắn hạn","item":"TS ngắn hạn khác","amount_vnd":44553177833},{"month":"2025-02","category":"Tài sản dài hạn","item":"Tài sản cố định (net)","amount_vnd":496800000000},{"month":"2025-02","category":"Tài sản dài hạn","item":"Tài sản vô hình","amount_vnd":84160000000},{"month":"2025-02","category":"Tài sản dài hạn","item":"Đầu tư dài hạn","amount_vnd":123120000000},{"month":"2025-02","category":"Nợ ngắn hạn","item":"Phải trả nhà cung cấp","amount_vnd":290704136114},{"month":"2025-02","category":"Nợ ngắn hạn","item":"Vay ngắn hạn","amount_vnd":155225107824},{"month":"2025-02","category":"Nợ ngắn hạn","item":"Nợ ngắn hạn khác","amount_vnd":59404237111},{"month":"2025-02","category":"Nợ dài hạn","item":"Vay dài hạn","amount_vnd":489118547800},{"month":"2025-02","category":"Nợ dài hạn","item":"Nợ dài hạn khác","amount_vnd":84839118319},{"month":"2025-02","category":"Vốn chủ sở hữu","item":"Vốn chủ sở hữu","amount_vnd":1041686810816},{"month":"2025-03","category":"Tài sản ngắn hạn","item":"Tiền & tương đương tiền","amount_vnd":684508159879},{"month":"2025-03","category":"Tài sản ngắn hạn","item":"Phải thu khách hàng","amount_vnd":311015338541},{"month":"2025-03","category":"Tài sản ngắn hạn","item":"Hàng tồn kho","amount_vnd":180638004306},{"month":"2025-03","category":"Tài sản ngắn hạn","item":"TS ngắn hạn khác","amount_vnd":30928352877},{"month":"2025-03","category":"Tài sản dài hạn","item":"Tài sản cố định (net)","amount_vnd":500400000000},{"month":"2025-03","category":"Tài sản dài hạn","item":"Tài sản vô hình","amount_vnd":84480000000},{"month":"2025-03","category":"Tài sản dài hạn","item":"Đầu tư dài hạn","amount_vnd":123360000000},{"month":"2025-03","category":"Nợ ngắn hạn","item":"Phải trả nhà cung cấp","amount_vnd":220207030828},{"month":"2025-03","category":"Nợ ngắn hạn","item":"Vay ngắn hạn","amount_vnd":146912146175},{"month":"2025-03","category":"Nợ ngắn hạn","item":"Nợ ngắn hạn khác","amount_vnd":41237803836},{"month":"2025-03","category":"Nợ dài hạn","item":"Vay dài hạn","amount_vnd":436398293151},{"month":"2025-03","category":"Nợ dài hạn","item":"Nợ dài hạn khác","amount_vnd":76613194224},{"month":"2025-03","category":"Vốn chủ sở hữu","item":"Vốn chủ sở hữu","amount_vnd":993961387389}],"summary_by_bu":[{"bu_id":"BU01","bu_name_vi":"Bán lẻ","bu_name_en":"Retail","manager":"Nguyễn Minh Anh","revenue_vnd":1529581135573,"budget_revenue_vnd":1592500715998,"variance_pct":-4.0,"cogs_vnd":1037252223188,"gross_profit_vnd":492328912385,"gp_margin_pct":32.2,"opex_vnd":136442499148,"operating_profit_vnd":355886413237,"op_margin_pct":23.3},{"bu_id":"BU02","bu_name_vi":"Ẩm thực","bu_name_en":"F&B","manager":"Trần Văn Hùng","revenue_vnd":754833218178,"budget_revenue_vnd":775561571998,"variance_pct":-2.7,"cogs_vnd":286087606995,"gross_profit_vnd":468745611183,"gp_margin_pct":62.1,"opex_vnd":121257240898,"operating_profit_vnd":347488370285,"op_margin_pct":46.0},{"bu_id":"BU03","bu_name_vi":"Bất động sản","bu_name_en":"Real Estate","manager":"Lê Thị Mai","revenue_vnd":567009037716,"budget_revenue_vnd":591146097499,"variance_pct":-4.1,"cogs_vnd":157493465596,"gross_profit_vnd":409515572120,"gp_margin_pct":72.2,"opex_vnd":41184107094,"operating_profit_vnd":368331465026,"op_margin_pct":65.0},{"bu_id":"BU04","bu_name_vi":"Dịch vụ số","bu_name_en":"Digital Services","manager":"Phạm Đức Tuấn","revenue_vnd":527732260414,"budget_revenue_vnd":537281989998,"variance_pct":-1.8,"cogs_vnd":132876384854,"gross_profit_vnd":394855875560,"gp_margin_pct":74.8,"opex_vnd":94550778687,"operating_profit_vnd":300305096873,"op_margin_pct":56.9},{"bu_id":"CORP","bu_name_vi":"Văn phòng tập đoàn","bu_name_en":"Corporate","manager":"Hoàng Thu Trang","revenue_vnd":14390746638,"budget_revenue_vnd":10137466947,"variance_pct":42.0,"cogs_vnd":0,"gross_profit_vnd":14390746638,"gp_margin_pct":100.0,"opex_vnd":730353306756,"operating_profit_vnd":-715962560118,"op_margin_pct":-4975.2}],"meta":{"source":"embedded","company":"Đông Dương Holdings","period_start":"2024-01","period_end":"2025-03","total_records":645}};
+
+// ==================== STATE ====================
+let DATA = EMBEDDED_DATA;
+let filters = { bu: '', period: 'all' };
+let charts = {};
+
+const PALETTE = {
+  accent: '#1F3A5C', gold: '#C8964A', sage: '#4A7C59', alert: '#B84545',
+  teal: '#3A7A85', plum: '#6E4A6A', olive: '#7B8547',
+  ink: '#1A1F2E', mute: '#7A8194', line: '#E5DFD2',
+  buColors: {
+    'BU01': '#1F3A5C', 'BU02': '#C8964A', 'BU03': '#4A7C59',
+    'BU04': '#3A7A85', 'CORP': '#6E4A6A'
+  },
+  opexCategories: {
+    'Chi phí nhân sự': '#1F3A5C',
+    'Chi phí mặt bằng': '#C8964A',
+    'Marketing': '#B84545',
+    'Công nghệ': '#3A7A85',
+    'Logistics': '#7B8547',
+    'Quản lý': '#6E4A6A',
+    'Khấu hao': '#4A7C59',
+    'Khác': '#7A8194'
+  }
+};
+
+Chart.defaults.font.family = "'Manrope', sans-serif";
+Chart.defaults.font.size = 11;
+Chart.defaults.color = PALETTE.ink;
+
+// ==================== INIT ====================
+function init() {
+  populateFilters();
+  attachEvents();
+  render();
+  document.getElementById('lastRefresh').textContent = new Date().toLocaleString('vi-VN');
+  const savedUrl = localStorage.getItem('financeAppsScriptUrl');
+  if (savedUrl) document.getElementById('apiUrlInput').value = savedUrl;
+  updateStatus('embedded');
+}
+
+function populateFilters() {
+  const bus = DATA.dim_business_units;
+  const sel = document.getElementById('f-bu');
+  const current = sel.value;
+  sel.innerHTML = '<option value="">Toàn công ty</option>' +
+    bus.filter(b => b.bu_id !== 'CORP').map(b => `<option value="${b.bu_id}">${b.bu_name_vi}</option>`).join('') +
+    `<option value="CORP">Corporate only</option>`;
+  sel.value = current;
+}
+
+function attachEvents() {
+  document.getElementById('f-bu').addEventListener('change', e => { filters.bu = e.target.value; render(); });
+  document.getElementById('f-period').addEventListener('change', e => { filters.period = e.target.value; render(); });
+  document.getElementById('resetBtn').addEventListener('click', () => {
+    filters = { bu: '', period: 'all' };
+    document.getElementById('f-bu').value = '';
+    document.getElementById('f-period').value = 'all';
+    render();
+  });
+  document.getElementById('refreshBtn').addEventListener('click', refreshData);
+  document.getElementById('configBtn').addEventListener('click', () => document.getElementById('configModal').classList.add('open'));
+  document.getElementById('saveUrlBtn').addEventListener('click', () => {
+    const url = document.getElementById('apiUrlInput').value.trim();
+    if (url) { localStorage.setItem('financeAppsScriptUrl', url); document.getElementById('configModal').classList.remove('open'); refreshData(); }
+  });
+  document.getElementById('clearUrlBtn').addEventListener('click', () => {
+    localStorage.removeItem('financeAppsScriptUrl'); document.getElementById('apiUrlInput').value = '';
+    DATA = EMBEDDED_DATA; updateStatus('embedded'); document.getElementById('configModal').classList.remove('open'); render();
+  });
+  document.getElementById('configModal').addEventListener('click', e => {
+    if (e.target.id === 'configModal') e.target.classList.remove('open');
+  });
+}
+
+async function refreshData() {
+  const url = localStorage.getItem('financeAppsScriptUrl');
+  const btn = document.getElementById('refreshBtn');
+  const label = document.getElementById('refreshLabel');
+  if (!url) { document.getElementById('configModal').classList.add('open'); return; }
+  btn.classList.add('spinning'); label.textContent = 'Đang đồng bộ...'; updateStatus('loading');
+  try {
+    const res = await fetch(url, { method: 'GET', redirect: 'follow' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const json = await res.json();
+    if (!json.fact_monthly_pl || !Array.isArray(json.fact_monthly_pl)) throw new Error('Cấu trúc dữ liệu không hợp lệ');
+    DATA = json;
+    updateStatus('live', json.meta && json.meta.total_records);
+    populateFilters(); render();
+    document.getElementById('lastRefresh').textContent = new Date().toLocaleString('vi-VN');
+  } catch (err) {
+    console.error(err); updateStatus('error', err.message);
+    alert('Đồng bộ thất bại: ' + err.message);
+  } finally {
+    btn.classList.remove('spinning'); label.textContent = 'Refresh Data';
+  }
+}
+
+function updateStatus(state, info) {
+  const box = document.getElementById('statusBox');
+  const label = document.getElementById('statusLabel');
+  const detail = document.getElementById('statusDetail');
+  box.classList.remove('loading', 'error');
+  if (state === 'embedded') { label.innerHTML = '<span class="status-dot"></span>DỮ LIỆU NHÚNG'; detail.textContent = DATA.fact_monthly_pl.length + ' bản ghi'; }
+  else if (state === 'live') { label.innerHTML = '<span class="status-dot"></span>ĐỒNG BỘ TRỰC TIẾP'; detail.textContent = (info || DATA.fact_monthly_pl.length) + ' · ' + new Date().toLocaleTimeString('vi-VN'); }
+  else if (state === 'loading') { box.classList.add('loading'); label.innerHTML = '<span class="status-dot"></span>ĐANG ĐỒNG BỘ'; detail.textContent = '—'; }
+  else if (state === 'error') { box.classList.add('error'); label.innerHTML = '<span class="status-dot"></span>LỖI KẾT NỐI'; detail.textContent = (info || '').substring(0, 40); }
+}
+
+// ==================== HELPERS ====================
+function getMonthsInPeriod() {
+  const allMonths = [...new Set(DATA.fact_monthly_pl.map(r => r.month))].sort();
+  if (filters.period === '2025') return allMonths.filter(m => m.startsWith('2025'));
+  if (filters.period === '2024') return allMonths.filter(m => m.startsWith('2024'));
+  if (filters.period === '2024Q4') return allMonths.filter(m => ['2024-10','2024-11','2024-12'].includes(m));
+  if (filters.period === 'latest') return [allMonths[allMonths.length-1]];
+  return allMonths;
+}
+
+function getPeriodLabel() {
+  if (filters.period === '2025') return 'YTD 2025 (Q1)';
+  if (filters.period === '2024') return 'Năm 2024 (12 tháng)';
+  if (filters.period === '2024Q4') return 'Q4 2024';
+  if (filters.period === 'latest') {
+    const months = [...new Set(DATA.fact_monthly_pl.map(r => r.month))].sort();
+    return 'Tháng ' + months[months.length-1];
+  }
+  return 'Lũy kế 15 tháng';
+}
+
+function getFilteredPL() {
+  const months = new Set(getMonthsInPeriod());
+  return DATA.fact_monthly_pl.filter(r => {
+    return months.has(r.month) && (!filters.bu || r.bu_id === filters.bu);
+  });
+}
+
+function getAccountInfo(account_id) {
+  return DATA.dim_accounts.find(a => a.account_id === account_id);
+}
+
+function computeStatement(plRows) {
+  const byType = { Revenue: 0, COGS: 0, OpEx: 0, Finance: 0, Tax: 0 };
+  const byTypeBudget = { Revenue: 0, COGS: 0, OpEx: 0, Finance: 0, Tax: 0 };
+  const revAccounts = new Set(['ACC001','ACC002','ACC003']);
+  const otherIncAccounts = new Set(['ACC004','ACC005']);
+  const interestIncAccounts = new Set(['ACC041']);
+  const interestExpAccounts = new Set(['ACC040']);
+  const taxAccounts = new Set(['ACC042']);
+  const depreciationAccount = 'ACC033';
+
+  let mainRevenue = 0, otherIncome = 0, interestIncome = 0, interestExp = 0, tax = 0, depreciation = 0;
+  let mainRevenueBudget = 0;
+
+  plRows.forEach(r => {
+    const acc = getAccountInfo(r.account_id);
+    if (!acc) return;
+    const amt = Number(r.amount_vnd || 0);
+    const budget = Number(r.budget_vnd || 0);
+
+    if (revAccounts.has(r.account_id)) { mainRevenue += amt; mainRevenueBudget += budget; }
+    else if (otherIncAccounts.has(r.account_id)) otherIncome += amt;
+    else if (interestIncAccounts.has(r.account_id)) interestIncome += amt;
+    else if (interestExpAccounts.has(r.account_id)) interestExp += amt;
+    else if (taxAccounts.has(r.account_id)) tax += amt;
+    else if (acc.account_type === 'COGS') { byType.COGS += amt; byTypeBudget.COGS += budget; }
+    else if (acc.account_type === 'OpEx') {
+      byType.OpEx += amt; byTypeBudget.OpEx += budget;
+      if (r.account_id === depreciationAccount) depreciation += amt;
+    }
+  });
+
+  const gp = mainRevenue - byType.COGS;
+  const op = gp - byType.OpEx;
+  const ebitda = op + depreciation;
+  const pbt = op + interestIncome - interestExp + otherIncome;
+  const netIncome = pbt - tax;
+
+  return {
+    revenue: mainRevenue, revenueBudget: mainRevenueBudget,
+    cogs: byType.COGS, cogsBudget: byTypeBudget.COGS,
+    gp, opex: byType.OpEx, opexBudget: byTypeBudget.OpEx,
+    op, ebitda, depreciation, interestIncome, interestExp, otherIncome, tax,
+    pbt, netIncome,
+    gpMargin: mainRevenue ? gp/mainRevenue*100 : 0,
+    opMargin: mainRevenue ? op/mainRevenue*100 : 0,
+    ebitdaMargin: mainRevenue ? ebitda/mainRevenue*100 : 0,
+    npMargin: mainRevenue ? netIncome/mainRevenue*100 : 0,
+  };
+}
+
+// ==================== RENDER ====================
+function render() {
+  document.getElementById('periodLabel').textContent = getPeriodLabel();
+  const buLabel = filters.bu ? (DATA.dim_business_units.find(b => b.bu_id === filters.bu)?.bu_name_vi || filters.bu) : 'Toàn công ty';
+  document.getElementById('buLabel').textContent = buLabel;
+  document.getElementById('plNote').textContent = getPeriodLabel() + ' · ' + buLabel;
+
+  const plRows = getFilteredPL();
+  const stmt = computeStatement(plRows);
+
+  renderKPIs(stmt);
+  renderPLTrend();
+  renderBURevenue();
+  renderOpExChart(plRows);
+  renderBudgetChart();
+  renderCashFlowChart();
+  renderBalanceSheetChart();
+  renderPLStatement(stmt);
+  renderBUCards();
+}
+
+function renderKPIs(stmt) {
+  document.getElementById('kpi-revenue').innerHTML = (stmt.revenue/1e9).toFixed(1) + '<span class="kpi-unit"> tỷ VND</span>';
+  const rVariance = stmt.revenueBudget ? ((stmt.revenue - stmt.revenueBudget) / stmt.revenueBudget) * 100 : 0;
+  const rDelta = document.getElementById('kpi-revenue-delta');
+  rDelta.textContent = (rVariance >= 0 ? '+' : '') + rVariance.toFixed(1) + '%';
+  rDelta.className = 'kpi-delta ' + (rVariance > 1 ? 'up' : rVariance < -1 ? 'down' : 'neutral');
+  document.getElementById('kpi-revenue-sub').textContent = rVariance >= 0 ? 'đạt/vượt budget' : 'dưới budget';
+
+  document.getElementById('kpi-netincome').innerHTML = (stmt.netIncome/1e9).toFixed(1) + '<span class="kpi-unit"> tỷ VND</span>';
+  document.getElementById('kpi-netincome-sub').textContent = 'NP margin ' + stmt.npMargin.toFixed(1) + '% · PBT ' + (stmt.pbt/1e9).toFixed(1) + ' tỷ';
+
+  document.getElementById('kpi-ebitda').innerHTML = stmt.ebitdaMargin.toFixed(1) + '<span class="kpi-unit"> %</span>';
+  document.getElementById('kpi-ebitda-sub').textContent = 'EBITDA: ' + (stmt.ebitda/1e9).toFixed(1) + ' tỷ · OP: ' + (stmt.op/1e9).toFixed(1) + ' tỷ';
+
+  // Cash from latest balance sheet
+  const bsRows = DATA.fact_balance_sheet;
+  const latestMonth = [...new Set(bsRows.map(r => r.month))].sort().pop();
+  const cash = bsRows.find(r => r.month === latestMonth && r.item === 'Tiền & tương đương tiền');
+  const cashAmt = cash ? Number(cash.amount_vnd) : 0;
+  document.getElementById('kpi-cash').innerHTML = (cashAmt/1e9).toFixed(1) + '<span class="kpi-unit"> tỷ VND</span>';
+  const totalAssets = bsRows.filter(r => r.month === latestMonth && (r.category === 'Tài sản ngắn hạn' || r.category === 'Tài sản dài hạn')).reduce((s,r) => s + Number(r.amount_vnd), 0);
+  const cashRatio = totalAssets ? (cashAmt / totalAssets) * 100 : 0;
+  document.getElementById('kpi-cash-sub').textContent = 'Cash ratio ' + cashRatio.toFixed(1) + '% tổng TS · 31/03/2025';
+}
+
+// ---------- P&L Trend ----------
+function renderPLTrend() {
+  const allMonths = [...new Set(DATA.fact_monthly_pl.map(r => r.month))].sort();
+  const data = allMonths.map(m => {
+    const rows = DATA.fact_monthly_pl.filter(r => r.month === m && (!filters.bu || r.bu_id === filters.bu));
+    const stmt = computeStatement(rows);
+    return { month: m, rev: stmt.revenue/1e9, gp: stmt.gp/1e9, ni: stmt.netIncome/1e9, ebitda: stmt.ebitda/1e9 };
+  });
+
+  if (charts.plTrend) charts.plTrend.destroy();
+  charts.plTrend = new Chart(document.getElementById('plTrendChart'), {
+    type: 'line',
+    data: {
+      labels: allMonths,
+      datasets: [
+        { label: 'Doanh thu', data: data.map(d => d.rev), borderColor: PALETTE.accent, backgroundColor: PALETTE.accent+'18', borderWidth: 2.5, tension: 0.3, pointRadius: 2, pointHoverRadius: 6, fill: true },
+        { label: 'Lợi nhuận gộp', data: data.map(d => d.gp), borderColor: PALETTE.gold, backgroundColor: 'transparent', borderWidth: 2.5, tension: 0.3, pointRadius: 2, pointHoverRadius: 6 },
+        { label: 'EBITDA', data: data.map(d => d.ebitda), borderColor: PALETTE.teal, backgroundColor: 'transparent', borderWidth: 2, tension: 0.3, pointRadius: 2, pointHoverRadius: 5, borderDash: [4,4] },
+        { label: 'Lợi nhuận ròng', data: data.map(d => d.ni), borderColor: PALETTE.sage, backgroundColor: 'transparent', borderWidth: 2.5, tension: 0.3, pointRadius: 2, pointHoverRadius: 6 }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: { position: 'bottom', labels: { boxWidth: 10, padding: 12, font: { size: 10 } } },
+        tooltip: { backgroundColor: PALETTE.ink, padding: 10, cornerRadius: 0, titleFont: { family: "'JetBrains Mono', monospace", size: 11 },
+          callbacks: { label: c => c.dataset.label + ': ' + c.parsed.y.toFixed(1) + ' tỷ VND' } }
+      },
+      scales: {
+        x: { grid: { display: false }, ticks: { color: PALETTE.mute, font: { size: 9, family: "'JetBrains Mono', monospace" }, maxTicksLimit: 14 } },
+        y: { beginAtZero: true, grid: { color: PALETTE.line }, ticks: { color: PALETTE.mute, font: { size: 10, family: "'JetBrains Mono', monospace" }, callback: v => v.toFixed(0) + 'tỷ' } }
+      }
+    }
+  });
+}
+
+// ---------- BU Revenue Doughnut ----------
+function renderBURevenue() {
+  const months = new Set(getMonthsInPeriod());
+  const revAccounts = new Set(['ACC001','ACC002','ACC003']);
+  const byBu = {};
+  DATA.fact_monthly_pl.forEach(r => {
+    if (months.has(r.month) && revAccounts.has(r.account_id)) {
+      byBu[r.bu_id] = (byBu[r.bu_id] || 0) + Number(r.amount_vnd);
+    }
+  });
+  const entries = Object.entries(byBu).filter(e => e[0] !== 'CORP').sort((a,b) => b[1] - a[1]);
+  const buMap = {};
+  DATA.dim_business_units.forEach(b => { buMap[b.bu_id] = b; });
+
+  if (charts.buRev) charts.buRev.destroy();
+  charts.buRev = new Chart(document.getElementById('buRevChart'), {
+    type: 'doughnut',
+    data: {
+      labels: entries.map(e => buMap[e[0]]?.bu_name_vi || e[0]),
+      datasets: [{
+        data: entries.map(e => Math.round(e[1]/1e9 * 10) / 10),
+        backgroundColor: entries.map(e => PALETTE.buColors[e[0]]),
+        borderColor: '#FFFFFF', borderWidth: 3
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false, cutout: '60%',
+      plugins: {
+        legend: { position: 'bottom', labels: { boxWidth: 10, padding: 10, font: { size: 11 } } },
+        tooltip: { backgroundColor: PALETTE.ink, padding: 10, cornerRadius: 0,
+          callbacks: { label: c => {
+            const total = c.dataset.data.reduce((a,b)=>a+b,0);
+            return c.label + ': ' + c.parsed + ' tỷ (' + (total?((c.parsed/total)*100).toFixed(1):0) + '%)';
+          } } }
+      }
+    }
+  });
+}
+
+// ---------- OpEx Breakdown ----------
+function renderOpExChart(plRows) {
+  const byCategory = {};
+  plRows.forEach(r => {
+    const acc = getAccountInfo(r.account_id);
+    if (acc && acc.account_type === 'OpEx') {
+      byCategory[acc.category] = (byCategory[acc.category] || 0) + Number(r.amount_vnd);
+    }
+  });
+  const entries = Object.entries(byCategory).sort((a,b) => b[1] - a[1]);
+
+  if (charts.opex) charts.opex.destroy();
+  charts.opex = new Chart(document.getElementById('opexChart'), {
+    type: 'bar',
+    data: {
+      labels: entries.map(e => e[0]),
+      datasets: [{
+        data: entries.map(e => Math.round(e[1]/1e9 * 10) / 10),
+        backgroundColor: entries.map(e => PALETTE.opexCategories[e[0]] || PALETTE.mute),
+        borderWidth: 0, barThickness: 22
+      }]
+    },
+    options: {
+      indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: { backgroundColor: PALETTE.ink, padding: 10, cornerRadius: 0, displayColors: false,
+          callbacks: { label: c => c.parsed.x.toFixed(1) + ' tỷ VND' } }
+      },
+      scales: {
+        x: { grid: { color: PALETTE.line }, ticks: { color: PALETTE.mute, font: { size: 10, family: "'JetBrains Mono', monospace" }, callback: v => v.toFixed(0) + 'tỷ' } },
+        y: { grid: { display: false }, ticks: { color: PALETTE.ink, font: { size: 11, weight: 500 } } }
+      }
+    }
+  });
+}
+
+// ---------- Budget vs Actual ----------
+function renderBudgetChart() {
+  const months = new Set(getMonthsInPeriod());
+  const revAccounts = new Set(['ACC001','ACC002','ACC003']);
+  const byBu = {};
+  DATA.fact_monthly_pl.forEach(r => {
+    if (months.has(r.month) && revAccounts.has(r.account_id) && r.bu_id !== 'CORP') {
+      if (!byBu[r.bu_id]) byBu[r.bu_id] = { actual: 0, budget: 0 };
+      byBu[r.bu_id].actual += Number(r.amount_vnd);
+      byBu[r.bu_id].budget += Number(r.budget_vnd);
+    }
+  });
+  const buMap = {};
+  DATA.dim_business_units.forEach(b => { buMap[b.bu_id] = b; });
+  const buIds = Object.keys(byBu).sort();
+
+  if (charts.budget) charts.budget.destroy();
+  charts.budget = new Chart(document.getElementById('budgetChart'), {
+    type: 'bar',
+    data: {
+      labels: buIds.map(id => buMap[id]?.bu_name_vi || id),
+      datasets: [
+        { label: 'Thực hiện', data: buIds.map(id => Math.round(byBu[id].actual/1e9 * 10)/10), backgroundColor: PALETTE.accent, borderWidth: 0 },
+        { label: 'Budget', data: buIds.map(id => Math.round(byBu[id].budget/1e9 * 10)/10), backgroundColor: PALETTE.gold, borderWidth: 0 }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { position: 'bottom', labels: { boxWidth: 10, padding: 12, font: { size: 10 } } },
+        tooltip: { backgroundColor: PALETTE.ink, padding: 10, cornerRadius: 0,
+          callbacks: {
+            label: c => c.dataset.label + ': ' + c.parsed.y.toFixed(1) + ' tỷ',
+            afterLabel: c => {
+              if (c.datasetIndex === 0) {
+                const idx = c.dataIndex;
+                const actual = byBu[buIds[idx]].actual;
+                const budget = byBu[buIds[idx]].budget;
+                const variance = budget ? ((actual - budget) / budget) * 100 : 0;
+                return 'Variance: ' + (variance >= 0 ? '+' : '') + variance.toFixed(1) + '%';
+              }
+              return null;
+            }
+          } }
+      },
+      scales: {
+        x: { grid: { display: false }, ticks: { color: PALETTE.ink, font: { size: 10, weight: 500 } } },
+        y: { beginAtZero: true, grid: { color: PALETTE.line }, ticks: { color: PALETTE.mute, font: { size: 10, family: "'JetBrains Mono', monospace" }, callback: v => v.toFixed(0) + 'tỷ' } }
+      }
+    }
+  });
+}
+
+// ---------- Cash Flow Chart ----------
+function renderCashFlowChart() {
+  const months = [...new Set(DATA.fact_cash_flow.map(r => r.month))].sort();
+  const byMonthCat = {};
+  DATA.fact_cash_flow.forEach(r => {
+    const key = r.month + '|' + r.category;
+    byMonthCat[key] = (byMonthCat[key] || 0) + Number(r.amount_vnd);
+  });
+  const categories = ['Hoạt động kinh doanh', 'Hoạt động đầu tư', 'Hoạt động tài chính'];
+  const colors = [PALETTE.sage, PALETTE.alert, PALETTE.gold];
+
+  const datasets = categories.map((cat, i) => ({
+    label: cat,
+    data: months.map(m => Math.round((byMonthCat[m + '|' + cat] || 0) / 1e9 * 10) / 10),
+    backgroundColor: colors[i],
+    borderWidth: 0,
+    stack: 'cf'
+  }));
+
+  if (charts.cf) charts.cf.destroy();
+  charts.cf = new Chart(document.getElementById('cfChart'), {
+    type: 'bar',
+    data: { labels: months, datasets },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { position: 'bottom', labels: { boxWidth: 10, padding: 12, font: { size: 10 } } },
+        tooltip: { backgroundColor: PALETTE.ink, padding: 10, cornerRadius: 0,
+          callbacks: { label: c => c.dataset.label + ': ' + c.parsed.y.toFixed(1) + ' tỷ' } }
+      },
+      scales: {
+        x: { stacked: true, grid: { display: false }, ticks: { color: PALETTE.mute, font: { size: 9, family: "'JetBrains Mono', monospace" }, maxTicksLimit: 14 } },
+        y: { stacked: true, grid: { color: PALETTE.line }, ticks: { color: PALETTE.mute, font: { size: 10, family: "'JetBrains Mono', monospace" }, callback: v => v.toFixed(0) + 'tỷ' } }
+      }
+    }
+  });
+}
+
+// ---------- Balance Sheet ----------
+function renderBalanceSheetChart() {
+  const months = [...new Set(DATA.fact_balance_sheet.map(r => r.month))].sort();
+  const latestMonth = months[months.length-1];
+  const latestBS = DATA.fact_balance_sheet.filter(r => r.month === latestMonth);
+
+  // Assets: current + non-current
+  // Liab+Equity
+  const currentAssets = latestBS.filter(r => r.category === 'Tài sản ngắn hạn').reduce((s,r) => s + Number(r.amount_vnd), 0);
+  const nonCurrentAssets = latestBS.filter(r => r.category === 'Tài sản dài hạn').reduce((s,r) => s + Number(r.amount_vnd), 0);
+  const currentLiab = latestBS.filter(r => r.category === 'Nợ ngắn hạn').reduce((s,r) => s + Number(r.amount_vnd), 0);
+  const longTermLiab = latestBS.filter(r => r.category === 'Nợ dài hạn').reduce((s,r) => s + Number(r.amount_vnd), 0);
+  const equity = latestBS.filter(r => r.category === 'Vốn chủ sở hữu').reduce((s,r) => s + Number(r.amount_vnd), 0);
+
+  if (charts.bs) charts.bs.destroy();
+  charts.bs = new Chart(document.getElementById('bsChart'), {
+    type: 'bar',
+    data: {
+      labels: ['Tài sản', 'Nguồn vốn'],
+      datasets: [
+        { label: 'TS ngắn hạn', data: [Math.round(currentAssets/1e9), 0], backgroundColor: PALETTE.accent, borderWidth: 0, stack: 'ts' },
+        { label: 'TS dài hạn',  data: [Math.round(nonCurrentAssets/1e9), 0], backgroundColor: PALETTE.teal, borderWidth: 0, stack: 'ts' },
+        { label: 'Nợ ngắn hạn', data: [0, Math.round(currentLiab/1e9)], backgroundColor: PALETTE.alert, borderWidth: 0, stack: 'nv' },
+        { label: 'Nợ dài hạn',  data: [0, Math.round(longTermLiab/1e9)], backgroundColor: PALETTE.gold, borderWidth: 0, stack: 'nv' },
+        { label: 'Vốn chủ SH',  data: [0, Math.round(equity/1e9)], backgroundColor: PALETTE.sage, borderWidth: 0, stack: 'nv' }
+      ]
+    },
+    options: {
+      indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { position: 'bottom', labels: { boxWidth: 10, padding: 10, font: { size: 10 } } },
+        tooltip: { backgroundColor: PALETTE.ink, padding: 10, cornerRadius: 0,
+          callbacks: { label: c => c.dataset.label + ': ' + c.parsed.x + ' tỷ VND' } }
+      },
+      scales: {
+        x: { stacked: true, grid: { color: PALETTE.line }, ticks: { color: PALETTE.mute, font: { size: 10, family: "'JetBrains Mono', monospace" }, callback: v => v.toFixed(0) + 'tỷ' } },
+        y: { stacked: true, grid: { display: false }, ticks: { color: PALETTE.ink, font: { size: 12, weight: 600 } } }
+      }
+    }
+  });
+}
+
+// ---------- P&L Statement ----------
+function renderPLStatement(stmt) {
+  const tbody = document.getElementById('plBody');
+  const fmt = (v) => {
+    const abs = Math.abs(v/1e9);
+    return abs.toFixed(1);
+  };
+  const fmtSigned = (v, asNeg=false) => {
+    if (asNeg && v !== 0) return '(' + fmt(v) + ')';
+    return (v < 0 ? '(' + fmt(v) + ')' : fmt(v));
+  };
+  const varClass = (actual, budget) => {
+    if (!budget) return 'flat';
+    const v = (actual - budget) / budget * 100;
+    return v > 1 ? 'up' : v < -1 ? 'down' : 'flat';
+  };
+  const varText = (actual, budget) => {
+    if (!budget) return '—';
+    const v = (actual - budget) / budget * 100;
+    return (v >= 0 ? '+' : '') + v.toFixed(1) + '%';
+  };
+  const pctRev = (v) => stmt.revenue ? (v/stmt.revenue*100).toFixed(1) + '%' : '—';
+
+  tbody.innerHTML = `
+    <tr><td class="label">Doanh thu thuần</td><td class="amount positive">${fmt(stmt.revenue)}</td><td class="amount neutral">${fmt(stmt.revenueBudget)}</td><td class="amount"><span class="variance ${varClass(stmt.revenue, stmt.revenueBudget)}">${varText(stmt.revenue, stmt.revenueBudget)}</span></td><td class="amount neutral">100.0%</td></tr>
+    <tr><td class="label indent">(–) Giá vốn hàng bán</td><td class="amount negative">(${fmt(stmt.cogs)})</td><td class="amount neutral">(${fmt(stmt.cogsBudget)})</td><td class="amount"><span class="variance ${varClass(stmt.cogsBudget, stmt.cogs)}">${varText(stmt.cogs, stmt.cogsBudget)}</span></td><td class="amount neutral">${pctRev(stmt.cogs)}</td></tr>
+    <tr class="subtotal"><td class="label">Lợi nhuận gộp</td><td class="amount positive">${fmt(stmt.gp)}</td><td class="amount neutral">${fmt(stmt.revenueBudget - stmt.cogsBudget)}</td><td class="amount">—</td><td class="amount"><strong>${stmt.gpMargin.toFixed(1)}%</strong></td></tr>
+    <tr><td class="label indent">(–) Chi phí hoạt động</td><td class="amount negative">(${fmt(stmt.opex)})</td><td class="amount neutral">(${fmt(stmt.opexBudget)})</td><td class="amount"><span class="variance ${varClass(stmt.opexBudget, stmt.opex)}">${varText(stmt.opex, stmt.opexBudget)}</span></td><td class="amount neutral">${pctRev(stmt.opex)}</td></tr>
+    <tr class="subtotal"><td class="label">EBITDA</td><td class="amount positive">${fmt(stmt.ebitda)}</td><td class="amount neutral">—</td><td class="amount">—</td><td class="amount"><strong>${stmt.ebitdaMargin.toFixed(1)}%</strong></td></tr>
+    <tr><td class="label indent">(–) Khấu hao & phân bổ</td><td class="amount negative">(${fmt(stmt.depreciation)})</td><td class="amount neutral">—</td><td class="amount">—</td><td class="amount neutral">${pctRev(stmt.depreciation)}</td></tr>
+    <tr class="subtotal"><td class="label">Lợi nhuận HĐKD (EBIT)</td><td class="amount positive">${fmt(stmt.op)}</td><td class="amount neutral">—</td><td class="amount">—</td><td class="amount"><strong>${stmt.opMargin.toFixed(1)}%</strong></td></tr>
+    <tr><td class="label indent">(+) Thu nhập tài chính</td><td class="amount positive">${fmt(stmt.interestIncome)}</td><td class="amount neutral">—</td><td class="amount">—</td><td class="amount neutral">${pctRev(stmt.interestIncome)}</td></tr>
+    <tr><td class="label indent">(–) Chi phí lãi vay</td><td class="amount negative">(${fmt(stmt.interestExp)})</td><td class="amount neutral">—</td><td class="amount">—</td><td class="amount neutral">${pctRev(stmt.interestExp)}</td></tr>
+    <tr><td class="label indent">(+) Thu nhập khác</td><td class="amount positive">${fmt(stmt.otherIncome)}</td><td class="amount neutral">—</td><td class="amount">—</td><td class="amount neutral">${pctRev(stmt.otherIncome)}</td></tr>
+    <tr class="subtotal"><td class="label">Lợi nhuận trước thuế (PBT)</td><td class="amount positive">${fmt(stmt.pbt)}</td><td class="amount neutral">—</td><td class="amount">—</td><td class="amount"><strong>${stmt.revenue ? (stmt.pbt/stmt.revenue*100).toFixed(1) : 0}%</strong></td></tr>
+    <tr><td class="label indent">(–) Thuế TNDN</td><td class="amount negative">(${fmt(stmt.tax)})</td><td class="amount neutral">—</td><td class="amount">—</td><td class="amount neutral">${pctRev(stmt.tax)}</td></tr>
+    <tr class="grand-total"><td class="label">LỢI NHUẬN RÒNG</td><td class="amount">${fmt(stmt.netIncome)}</td><td class="amount">—</td><td class="amount">—</td><td class="amount"><strong>${stmt.npMargin.toFixed(1)}%</strong></td></tr>
+  `;
+}
+
+// ---------- BU Cards ----------
+function renderBUCards() {
+  const months = new Set(getMonthsInPeriod());
+  const container = document.getElementById('buGrid');
+  const bus = DATA.dim_business_units.filter(b => b.bu_id !== 'CORP');
+
+  container.innerHTML = bus.map(bu => {
+    const rows = DATA.fact_monthly_pl.filter(r => r.bu_id === bu.bu_id && months.has(r.month));
+    const stmt = computeStatement(rows);
+    const variance = stmt.revenueBudget ? ((stmt.revenue - stmt.revenueBudget) / stmt.revenueBudget * 100) : 0;
+    const varClass = variance > 0 ? 'up' : variance < -1 ? 'down' : 'flat';
+
+    return `
+      <div class="bu-card" style="border-left: 3px solid ${PALETTE.buColors[bu.bu_id]}">
+        <div class="bu-name">${bu.bu_name_vi}</div>
+        <div class="bu-mgr">${bu.manager}</div>
+        <div class="bu-metrics">
+          <div>
+            <div class="metric-label">Doanh thu</div>
+            <div class="metric-value">${(stmt.revenue/1e9).toFixed(1)} tỷ</div>
+          </div>
+          <div>
+            <div class="metric-label">GP Margin</div>
+            <div class="metric-value">${stmt.gpMargin.toFixed(1)}%</div>
+          </div>
+          <div>
+            <div class="metric-label">Op Profit</div>
+            <div class="metric-value ${stmt.op < 0 ? 'negative' : ''}">${(stmt.op/1e9).toFixed(1)} tỷ</div>
+          </div>
+          <div>
+            <div class="metric-label">vs Budget</div>
+            <div class="metric-value"><span class="variance ${varClass}">${variance >= 0 ? '+' : ''}${variance.toFixed(1)}%</span></div>
+          </div>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+init();
+</script>
+</body>
+</html>
